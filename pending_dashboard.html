@@ -135,6 +135,11 @@ th.nosort { cursor: default; }
 
 .btn-timeline { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; padding: 7px 13px; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: 'Tajawal'; transition: .2s; font-size: .8rem; }
 .btn-timeline:hover { background: #2563eb; color: #fff; }
+.btn-hide { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 7px 13px; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: 'Tajawal'; transition: .2s; font-size: .8rem; margin-top: 4px; }
+.btn-hide:hover { background: #e2e8f0; }
+.btn-hide.is-hidden { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+.btn-hide.is-hidden:hover { background: #fee2e2; }
+.hidden-badge { display: inline-flex; align-items: center; gap: 4px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 999px; padding: 2px 9px; font-size: .72rem; font-weight: 800; margin-right: 6px; }
 .empty { text-align: center; padding: 34px; color: var(--muted); font-weight: 700; }
 
 /* ===== Modals ===== */
@@ -355,7 +360,7 @@ th { background: #eee !important; position: static; }
 
 <script type="module">
 import { requireRole, logout, db, esc } from "./firebase-init.js";
-import { collection, getDocs, query, where, orderBy, limit as fbLimit } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { collection, getDocs, query, where, orderBy, limit as fbLimit, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 // الدخول: الأدمن (يشوف كل المواقع)، أو حساب "مُشاهد" موافَق عليه (يشوف بس المواقع المحددة له)
 const { profile: PROFILE } = await requireRole(['admin', 'viewer']);
@@ -472,7 +477,9 @@ const snap = await getDocs(query(collection(db, "pending_orders"), where("isComp
 MASTER = [];
 snap.forEach(d => {
 const r = d.data();
+r._docId = d.id;
 if (ALLOWED_SITES && !ALLOWED_SITES.has(r.site)) return;
+if (PROFILE.role === 'viewer' && r.hiddenFromViewer === true) return;
 if (r.status && r.status !== 'Active' && r.status !== 'Assigned') return;
 r.agingDays = calculateDays(r.failDate || r.startDate || r.createdAt);
 if (r.agingDays < 2) return;
@@ -618,7 +625,7 @@ const tr = document.createElement('tr');
 tr.className = 'main-row rowbar';
 tr.style.setProperty('--bar', AGE_COL[row.ageCat]);
 tr.innerHTML =
-'<td class="col-wo" style="font-weight:800; color:var(--primary);">' + esc(row.id) + '</td>' +
+'<td class="col-wo" style="font-weight:800; color:var(--primary);">' + (row.hiddenFromViewer ? '<span class="hidden-badge" title="مخفي عن حسابات العرض"><i class="fas fa-eye-slash"></i> مخفي</span>' : '') + esc(row.id) + '</td>' +
 '<td class="col-fail" style="direction:ltr; text-align:right; white-space:nowrap;">' + esc(String(row.failDate || row.startDate || '-').substring(0, 16)) + '</td>' +
 '<td class="col-aging"><span class="badge ' + badgeClass + '">' + row.agingDays + ' يوم</span></td>' +
 '<td class="col-status"><span class="badge ' + (STATUS_CLS[row.status] || 'st-other') + '">' + esc(STATUS_AR[row.status] || row.status) + '</span></td>' +
@@ -631,8 +638,12 @@ tr.innerHTML =
 '<td class="col-update">' + (row.lastComment
 ? '<span class="update-text">' + esc(row.lastComment.text) + '</span><span class="update-date"><i class="far fa-clock"></i> ' + esc(fmtTs(row.lastComment)) + (row.comments.length > 1 ? ' · ' + row.comments.length + ' ردود' : '') + (row.lastComment.imgs && row.lastComment.imgs.length ? ' · 📎 ' + row.lastComment.imgs.length : '') + '</span>'
 : '<span class="no-update"><i class="fas fa-exclamation-triangle"></i> بانتظار الإفادة</span>') + '</td>' +
-'<td class="header-actions-col"><button class="btn-timeline"><i class="fas fa-route"></i> المسار</button></td>';
+'<td class="header-actions-col"><button class="btn-timeline"><i class="fas fa-route"></i> المسار</button>' +
+(PROFILE.role === 'admin' ? '<br><button class="btn-hide' + (row.hiddenFromViewer ? ' is-hidden' : '') + '"><i class="fas ' + (row.hiddenFromViewer ? 'fa-eye' : 'fa-eye-slash') + '"></i> ' + (row.hiddenFromViewer ? 'إظهار للعرض' : 'إخفاء عن العرض') + '</button>' : '') +
+'</td>';
 tr.querySelector('.btn-timeline').addEventListener('click', () => window.showTimeline(row.id));
+const hideBtn = tr.querySelector('.btn-hide');
+if (hideBtn) hideBtn.addEventListener('click', () => window.toggleHideFromViewer(row._docId, !row.hiddenFromViewer));
 tbody.appendChild(tr);
 });
 }
@@ -753,6 +764,20 @@ $('timelineModal').style.display = 'flex';
 };
 window.closeTimeline = () => { $('timelineModal').style.display = 'none'; };
 $('timelineModal').addEventListener('click', e => { if (e.target.id === 'timelineModal') window.closeTimeline(); });
+
+// ===== إخفاء/إظهار أمر عمل عن حسابات العرض (Viewer) - للأدمن فقط =====
+window.toggleHideFromViewer = async (docId, newVal) => {
+if (PROFILE.role !== 'admin' || !docId) return;
+try {
+await updateDoc(doc(db, 'pending_orders', docId), { hiddenFromViewer: newVal, hiddenAt: newVal ? new Date().toISOString() : null, hiddenBy: newVal ? PROFILE.email : null });
+const row = MASTER.find(r => r._docId === docId);
+if (row) row.hiddenFromViewer = newVal;
+applyFilters();
+} catch (err) {
+console.error(err);
+alert('تعذر تحديث حالة الإخفاء. تحقق من الاتصال.');
+}
+};
 
 // ===== Export =====
 window.exportTable = (n) => {
