@@ -67,7 +67,7 @@ th { background: #f8fafc; position: sticky; top: 0; }
 
 <div class="card">
 <h1>رفع ملف Pending Jobs</h1>
-<p style="color: #64748b; line-height: 1.7;">ارفع ملف I-Assets الحالي وسيتم عرض معاينة بالتغييرات أولاً. الأوامر الجديدة تُضاف، والموجودة تُحدَّث مع بقاء الردود، والأوامر التي اختفت من الملف تُقفل وتبقى محفوظة بردودها.</p>
+<p style="color: #64748b; line-height: 1.7;">ارفع ملف I-Assets الحالي وسيتم عرض معاينة بالتغييرات أولاً. الأوامر الجديدة تُضاف، والموجودة تُحدَّث مع بقاء الردود، والأوامر التي اختفت من الملف تُقفل وتبقى محفوظة بردودها. <b>الأوامر المضافة يدوياً من صفحة الموقع لا تتأثر إطلاقاً بالمزامنة وتبقى مفتوحة لحد ما مدير الموقع يقفلها بنفسه.</b></p>
 
 <div class="upload-area">
 <i class="fas fa-file-excel" style="font-size: 3rem; color: var(--primary); margin-bottom: 15px;"></i><br>
@@ -340,6 +340,11 @@ async function buildPlan(rawRows, fileName) {
   });
 
   fb.forEach(function (old, id) {
+    // الأوامر المضافة يدوياً (source === 'manual') مش موجودة أصلاً في ملف I-Assets ولا فيه رقمها،
+    // فمعرّف المستند عندها عشوائي ومش هيتطابق أبداً مع أي صف في الملف. من غير الاستثناء ده كانت
+    // بتتقفل تلقائياً في كل مزامنة حتى لو لسه مفتوحة فعلاً. لازم تفضل يدوية وما حدش يلمسها غير
+    // مدير الموقع نفسه من صفحة الموقع.
+    if (old.source === 'manual') return;
     if (old.isCompleted !== true) {
       plan.openBefore++;
       if (!fileMap.has(id)) plan.toClose.push({ id: id, old: old });
