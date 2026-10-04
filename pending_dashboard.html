@@ -907,7 +907,7 @@ $('wkBody').innerHTML =
 '<p style="color:#64748b; margin-top:-4px;">الفترة: ' + esc(wkFmtPeriod(report)) + (report.fileName ? ' — الملف: ' + esc(report.fileName) : '') + ' — تاريخ الإنشاء: ' + esc(created) + '</p>' +
 '<div class="wk-kpi-grid">' +
 '<div class="wk-kpi"><span>إجمالي الأوامر المستلمة</span><b style="color:#0e7490;">' + (t.total || 0) + '</b></div>' +
-'<div class="wk-kpi"><span>تم التعامل معها</span><b style="color:#0891b2;">' + (t.handledPct != null ? t.handledPct : '-') + '%</b></div>' +
+'<div class="wk-kpi"><span>تم إصلاحها</span><b style="color:#0891b2;">' + (t.handledPct != null ? t.handledPct : '-') + '%</b></div>' +
 '<div class="wk-kpi"><span>مُصلحة وموقّعة نهائياً</span><b style="color:#16a34a;">' + (t.completed || 0) + '</b></div>' +
 '<div class="wk-kpi"><span>أوامر مازالت مفتوحة (Active)</span><b style="color:#dc2626;">' + (t.notHandled != null ? t.notHandled : t.open) + '</b></div>' +
 '<div class="wk-kpi"><span>نسبة الإصلاح النهائي</span><b style="color:#7c3aed;">' + (t.completionPct || 0) + '%</b></div>' +

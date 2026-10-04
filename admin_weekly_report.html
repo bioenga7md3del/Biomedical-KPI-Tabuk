@@ -109,7 +109,7 @@ th { background: #f8fafc; position: sticky; top: 0; }
 
 <div class="kpi-grid">
 <div class="kpi k-total"><span>إجمالي الأوامر المستلمة</span><b id="kTotal">0</b></div>
-<div class="kpi k-handled"><span>تم التعامل معها</span><b id="kHandled">0%</b></div>
+<div class="kpi k-handled"><span>تم إصلاحها</span><b id="kHandled">0%</b></div>
 <div class="kpi k-done"><span>مُصلحة وموقّعة نهائياً</span><b id="kDone">0</b></div>
 <div class="kpi k-open"><span>أوامر مازالت مفتوحة (Active)</span><b id="kOpen">0</b></div>
 <div class="kpi k-pct"><span>نسبة الإصلاح النهائي</span><b id="kPct">0%</b></div>
@@ -250,7 +250,7 @@ function computeReport(rawRows, fileName) {
   const open = total - completed;
   const completionPct = total ? Math.round(completed / total * 100) : 0;
 
-  // أي حالة غير Active تُعتبر "تم التعامل معها" (استُلمت وبدأ عليها إجراء) - مؤشر الإنجاز التنفيذي
+  // أي حالة غير Active تُعتبر "تم إصلاحها" (خرجت من حالة النشط/المفتوح) - مؤشر الإنجاز التنفيذي
   const handled = recs.filter(r => String(r.status || '').trim().toLowerCase() !== 'active').length;
   const notHandled = total - handled;
   const handledPct = total ? Math.round(handled / total * 100) : 0;
