@@ -138,7 +138,7 @@ body.pd tr { page-break-inside: avoid; }
 <div>
 <h1>مؤشرات الصيانة التصحيحية (CM)</h1>
 <p id="reportMonthLabel">تقرير الصيانة التصحيحية</p>
-<p class="update-freq"><i class="fas fa-rotate"></i> البيانات تُحدَّث مرة واحدة كل شهر</p>
+<p class="update-freq"><i class="fas fa-rotate"></i> <span id="lastSyncLabel">البيانات تُحدَّث تلقائياً من I-Assets</span></p>
 </div>
 </div>
 <div class="header-actions">
@@ -231,7 +231,13 @@ body.pd tr { page-break-inside: avoid; }
 <script type="module">
 import { db } from "./firebase-init.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-const FILE_URL = 'data/CM.xlsx';
+function fmtSync(ts) {
+  try {
+    const d = ts && ts.toDate ? ts.toDate() : (ts ? new Date(ts) : null);
+    if (!d || isNaN(d.getTime())) return '';
+    return 'آخر مزامنة: ' + d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+  } catch (e) { return ''; }
+}
 const IN_PROGRESS = ['pending for approval', 'approved'];
 let RAW_DATA = [];
 let VIEW = [];
@@ -250,13 +256,16 @@ const metaSnap = await getDoc(doc(db, 'maintenance_data', 'cm_meta'));
 if (metaSnap.exists()) {
 const meta = metaSnap.data();
 const n = meta.totalChunks || 0;
-const CACHE_KEY = 'cmCacheV1';
+const CACHE_KEY = 'cmCacheV2';
+try { localStorage.removeItem('cmCacheV1'); } catch (e) {}
+const STAMP = meta.updatedAt && meta.updatedAt.toMillis ? meta.updatedAt.toMillis() : String(meta.updatedAt || '');
+const syncTxt = fmtSync(meta.updatedAt); if (syncTxt) $('lastSyncLabel').textContent = syncTxt;
 let rawRows = null;
 try {
 const cachedRaw = localStorage.getItem(CACHE_KEY);
 if (cachedRaw) {
 const cached = JSON.parse(cachedRaw);
-if (cached && cached.updatedAt === meta.updatedAt && cached.totalChunks === n && Array.isArray(cached.rows)) {
+if (cached && cached.stamp === STAMP && cached.totalChunks === n && Array.isArray(cached.rows)) {
 rawRows = cached.rows;
 }
 }
@@ -265,7 +274,7 @@ if (!rawRows) {
 const chunkSnaps = await Promise.all(Array.from({ length: n }, (_, i) => getDoc(doc(db, 'maintenance_data', 'cm_' + i))));
 rawRows = [];
 chunkSnaps.forEach(cs => { if (cs.exists()) (cs.data().rows || []).forEach(o => rawRows.push(o)); });
-try { localStorage.setItem(CACHE_KEY, JSON.stringify({ updatedAt: meta.updatedAt, totalChunks: n, rows: rawRows })); } catch (e) {}
+try { localStorage.setItem(CACHE_KEY, JSON.stringify({ stamp: STAMP, totalChunks: n, rows: rawRows })); } catch (e) {}
 }
 rawRows.forEach(o => RAW_DATA.push(buildCmRow(o)));
 }
