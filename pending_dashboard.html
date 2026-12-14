@@ -400,6 +400,16 @@ const d = new Date(eta + 'T00:00:00');
 if (isNaN(d.getTime())) return null;
 return Math.round((d.getTime() - t0.getTime()) / 86400000);
 }
+// تعليقات I-Assets المسحوبة بالمزامنة (iassetsComments): تُحسب تحديثاً، ويظهر آخرها إن كان أحدث من إفادة الموقع
+function iaTs(c) { const d = new Date(String((c && c.at) || '').replace(' ', 'T')); return isNaN(d.getTime()) ? null : d.toISOString(); }
+function applyIassets(r) {
+r.iaComments = Array.isArray(r.iassetsComments) ? r.iassetsComments.filter(c => c && c.text) : [];
+const lastI = r.iaComments.length ? r.iaComments[r.iaComments.length - 1] : null;
+if (!lastI) return;
+r.hasUpdate = true;
+const tI = iaTs(lastI), tM = r.lastComment && r.lastComment.ts ? r.lastComment.ts : null;
+if (!r.lastComment || (tI && tM && tI > tM)) r.lastComment = { text: 'I-Assets · ' + (lastI.by || '') + ': ' + lastI.text, ts: tI, fromIassets: true };
+}
 function latestInfo(comments) {
 let bk = null, us = null, eta = null, wr = null;
 comments.forEach(c => { if (c.backup) bk = c.backup; if (c.usage) us = c.usage; if (c.eta) eta = c.eta; if (c.warranty) wr = c.warranty; });
@@ -496,6 +506,7 @@ r.ageCat = r.agingDays < 5 ? 'green' : (r.agingDays <= 30 ? 'yellow' : 'red');
 r.comments = Array.isArray(r.comments) ? r.comments : [];
 r.hasUpdate = r.comments.length > 0;
 r.lastComment = r.hasUpdate ? r.comments[r.comments.length - 1] : null;
+applyIassets(r);
 r.lastUpdate = r.lastComment ? String(r.lastComment.text || '') : '';
 Object.assign(r, latestInfo(r.comments));
 r.status = r.status || 'Active';
@@ -768,7 +779,12 @@ $('tl-meta').innerHTML =
 const body = $('tl-body');
 body.innerHTML = '';
 const nodes = [{ label: 'فتح البلاغ وتسجيله', date: order.failDate || order.startDate || order.createdAt || 'تاريخ غير محدد', text: 'تم تسجيل العطل وإسناده للعمل والمتابعة الفنية.', icon: 'fa-file-medical', color: '#8b5cf6' }];
-order.comments.forEach(c => nodes.push({ label: 'تحديث من الموقع', date: fmtTs(c), text: c.text, icon: 'fa-user-edit', color: '#f59e0b', extra: ((c.backup || c.usage || c.eta || c.warranty) ? '<div style="margin-top:8px">' + infoCell(c) + '</div>' : '') + imgsHtml(c) }));
+order.comments.forEach(c => nodes.push({ _t: c.ts || '', label: 'تحديث من الموقع', date: fmtTs(c), text: c.text, icon: 'fa-user-edit', color: '#f59e0b', extra: ((c.backup || c.usage || c.eta || c.warranty) ? '<div style="margin-top:8px">' + infoCell(c) + '</div>' : '') + imgsHtml(c) }));
+(order.iaComments || []).forEach(c => nodes.push({ _t: iaTs(c) || '', label: 'تعليق في I-Assets' + (c.by ? ' — ' + c.by : ''), date: c.at || '-', text: c.text, icon: 'fa-comment-dots', color: '#0284c7' }));
+// ترتيب التحديثات زمنياً بعد عقدة فتح البلاغ (ما ليس له وقت يبقى في مكانه)
+const head = nodes.shift();
+nodes.sort((a, b) => (a._t && b._t) ? a._t.localeCompare(b._t) : 0);
+nodes.unshift(head);
 nodes.forEach(n => {
 body.insertAdjacentHTML('beforeend',
 '<div class="timeline-item"><div class="timeline-dot" style="border-color:' + n.color + ';"></div>' +

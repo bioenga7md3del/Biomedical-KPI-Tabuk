@@ -459,6 +459,16 @@ const d = new Date(eta + 'T00:00:00');
 if (isNaN(d.getTime())) return null;
 return Math.round((d.getTime() - t0.getTime()) / 86400000);
 }
+// تعليقات I-Assets المسحوبة بالمزامنة (iassetsComments): تُحسب تحديثاً، ويظهر آخرها إن كان أحدث من إفادة الموقع
+function iaTs(c) { const d = new Date(String((c && c.at) || '').replace(' ', 'T')); return isNaN(d.getTime()) ? null : d.toISOString(); }
+function applyIassets(r) {
+r.iaComments = Array.isArray(r.iassetsComments) ? r.iassetsComments.filter(c => c && c.text) : [];
+const lastI = r.iaComments.length ? r.iaComments[r.iaComments.length - 1] : null;
+if (!lastI) return;
+r.hasUpdate = true;
+const tI = iaTs(lastI), tM = r.lastComment && r.lastComment.ts ? r.lastComment.ts : null;
+if (!r.lastComment || (tI && tM && tI > tM)) r.lastComment = { text: 'I-Assets · ' + (lastI.by || '') + ': ' + lastI.text, ts: tI, fromIassets: true };
+}
 function latestInfo(comments) {
 let bk = null, us = null, eta = null, wr = null;
 comments.forEach(c => { if (c.backup) bk = c.backup; if (c.usage) us = c.usage; if (c.eta) eta = c.eta; if (c.warranty) wr = c.warranty; });
@@ -580,6 +590,7 @@ r.ageCat = r.agingDays < 5 ? 'green' : (r.agingDays <= 30 ? 'yellow' : 'red');
 r.comments = Array.isArray(r.comments) ? r.comments : [];
 r.hasUpdate = r.comments.length > 0;
 r.lastComment = r.hasUpdate ? r.comments[r.comments.length - 1] : null;
+applyIassets(r);
 r.lastUpdate = r.lastComment ? String(r.lastComment.text || '') : '';
 Object.assign(r, latestInfo(r.comments));
 r.status = r.status || 'Active';
@@ -765,6 +776,12 @@ box.appendChild(item);
 });
 } else {
 box.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:30px 0;">لا توجد مبررات سابقة مسجلة لهذا الأمر بموقعكم.</div>';
+}
+// تعليقات الأمر في I-Assets (للاطلاع فقط، تُحدَّث مع المزامنة كل ساعة)
+const ia = (order.iaComments || []).slice().reverse();
+if (ia.length) {
+box.insertAdjacentHTML('beforeend', '<div style="margin:14px 0 8px; font-weight:800; color:#0284c7;"><i class="fas fa-comment-dots"></i> تعليقات الأمر في I-Assets (للاطلاع)</div>');
+ia.forEach(c => box.insertAdjacentHTML('beforeend', '<div class="comment-item" style="background:#f0f9ff; border-color:#bae6fd;"><div class="comment-meta"><span class="comment-date"><i class="fas fa-clock"></i> ' + esc(c.at || '-') + (c.by ? ' · ' + esc(c.by) : '') + '</span></div><div class="comment-text">' + esc(c.text) + '</div></div>'));
 }
 }
 
