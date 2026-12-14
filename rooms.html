@@ -51,6 +51,7 @@ a { text-decoration: none; }
 .dev.wait { border-top-color: var(--amber); background: #fffbeb; }
 .dev-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .dev-name { font-weight: 800; font-size: 1rem; line-height: 1.35; }
+.dev-orig { font-size: .76rem; color: #64748b; font-weight: 600; }
 .dev-ctrl { direction: ltr; text-align: right; font-size: .78rem; color: var(--muted); font-weight: 700; }
 .dev-loc { font-size: .82rem; color: #475569; font-weight: 600; }
 .pill { font-size: .76rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
@@ -163,7 +164,11 @@ function lastUpdate(o) {
 async function loadRooms() {
   const snap = await getDocs(collection(db, 'watch_rooms'));
   ROOMS = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-    .map(r => ({ ...r, controlNos: (r.controlNos || []).map(norm).filter(Boolean) }))
+    .map(r => {
+      const names = {};
+      Object.entries(r.names || {}).forEach(([k, v]) => { if (v) names[norm(k)] = String(v); });
+      return { ...r, names, controlNos: (r.controlNos || []).map(norm).filter(Boolean) };
+    })
     .sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || String(a.name).localeCompare(String(b.name), 'ar'));
 }
 
@@ -230,10 +235,12 @@ function renderOverview() {
   $('view').querySelectorAll('.ov-card').forEach(c => c.addEventListener('click', () => { CURRENT = c.dataset.room; stopRotate(); render(); }));
 }
 
-function deviceCard(ctrl) {
+function deviceCard(ctrl, room) {
   const info = DIRECTORY.get(ctrl);
   const st = deviceState(ctrl);
-  const name = info && info.device ? String(info.device) : '';
+  const custom = room && room.names ? room.names[ctrl] : '';
+  const orig = info && info.device ? String(info.device) : '';
+  const name = custom || orig;
   const loc = info ? [info.site, info.dept].filter(Boolean).join(' · ') : '';
   const pill = st.cls === 'down' ? '<span class="pill p-down"><i class="fas fa-triangle-exclamation"></i> متعطل</span>'
     : st.cls === 'wait' ? '<span class="pill p-wait"><i class="fas fa-box-open"></i> بانتظار قطع</span>'
@@ -249,7 +256,7 @@ function deviceCard(ctrl) {
       (up ? '<div class="wo-update">' + esc(up.text) + '<small>' + esc(up.who) + (up.when ? ' · ' + esc(up.when) : '') + '</small></div>' : '<div class="no-update"><i class="fas fa-comment-slash"></i> لا توجد إفادة بعد</div>') + '</div>';
   });
   return '<div class="dev ' + st.cls + '"><div class="dev-head"><div><div class="dev-name">' + (name ? esc(name) : '<span class="unknown">جهاز غير معروف في البيانات</span>') + '</div>' +
-    '<div class="dev-ctrl">' + esc(ctrl) + '</div></div>' + pill + '</div>' + (loc ? '<div class="dev-loc"><i class="fas fa-location-dot"></i> ' + esc(loc) + '</div>' : '') + wo + '</div>';
+    (custom && orig ? '<div class="dev-orig">' + esc(orig) + '</div>' : '') + '<div class="dev-ctrl">' + esc(ctrl) + '</div></div>' + pill + '</div>' + (loc ? '<div class="dev-loc"><i class="fas fa-location-dot"></i> ' + esc(loc) + '</div>' : '') + wo + '</div>';
 }
 
 function renderRoom(room) {
@@ -260,7 +267,7 @@ function renderRoom(room) {
   $('view').innerHTML = '<div class="room-hero"><div><h2><i class="fas ' + esc(room.icon || 'fa-door-open') + '"></i> ' + esc(room.name) + '</h2><p>' + s.total + ' جهاز تحت المتابعة</p></div>' +
     '<div class="hero-stats"><div class="hero-stat"><b>' + s.up + '</b><span>تعمل</span></div><div class="hero-stat' + (s.down ? ' bad' : '') + '"><b>' + s.down + '</b><span>متعطلة</span></div>' +
     '<div class="hero-stat"><b>' + (s.total ? Math.round(s.up / s.total * 100) : 0) + '%</b><span>الجاهزية</span></div></div></div>' +
-    (list.length ? '<div class="grid">' + list.map(deviceCard).join('') + '</div>' : '<div class="empty">لا توجد أجهزة في هذه الغرفة.</div>');
+    (list.length ? '<div class="grid">' + list.map(c => deviceCard(c, room)).join('') + '</div>' : '<div class="empty">لا توجد أجهزة في هذه الغرفة.</div>');
 }
 
 function render() {

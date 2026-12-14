@@ -38,6 +38,7 @@ th { background: #f8fafc; color: #475569; font-weight: 800; }
 .ok { color: var(--green); font-weight: 800; }
 .miss { color: #b45309; font-weight: 800; }
 .ltr { direction: ltr; text-align: right; }
+.name-in { padding: 6px 8px; font-size: .85rem; border-radius: 7px; min-width: 160px; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 </style>
 </head>
@@ -101,6 +102,7 @@ const $ = id => document.getElementById(id);
 const norm = s => String(s || '').replace(/\s+/g, '').toUpperCase();
 let ROOMS = [];
 let EDIT_ID = null;
+let NAMES = {};   // اسم معروض مخصص لكل رقم كونترول (اختياري)
 let DIRECTORY = null;
 
 function parseCtrls(text) {
@@ -127,14 +129,21 @@ async function renderPreview() {
   const found = list.filter(c => dir.has(c)).length;
   $('preview').innerHTML = '<div class="hint" style="margin-top:12px">' + list.length + ' رقم · <span class="ok">' + found + ' معروف</span>' +
     (list.length - found ? ' · <span class="miss">' + (list.length - found) + ' غير موجود في بيانات CM/PPM (تأكد من كتابته)</span>' : '') + '</div>' +
-    '<div class="prev"><table><thead><tr><th>رقم الكونترول</th><th>الجهاز</th><th>الموقع</th></tr></thead><tbody>' +
-    list.map(c => { const r = dir.get(c); return '<tr><td class="ltr">' + esc(c) + '</td>' + (r ? '<td>' + esc(r.device || '') + '</td><td>' + esc([r.site, r.dept].filter(Boolean).join(' · ')) + '</td>' : '<td colspan="2" class="miss">غير موجود</td>') + '</tr>'; }).join('') +
+    '<div class="hint" style="margin-top:6px">اكتب في «الاسم المعروض» اسماً تختاره للجهاز ليظهر في شاشة الغرفة بدل اسم I-Assets (اتركه فارغاً لاستخدام الاسم الأصلي).</div>' +
+    '<div class="prev"><table><thead><tr><th>رقم الكونترول</th><th>الاسم المعروض</th><th>الجهاز في I-Assets</th><th>الموقع</th></tr></thead><tbody>' +
+    list.map(c => { const r = dir.get(c); return '<tr><td class="ltr">' + esc(c) + '</td>' +
+      '<td><input class="name-in" data-ctrl="' + esc(c) + '" value="' + esc(NAMES[c] || '') + '" placeholder="' + esc(r && r.device ? r.device : 'اسم الجهاز') + '"></td>' +
+      (r ? '<td>' + esc(r.device || '') + '</td><td>' + esc([r.site, r.dept].filter(Boolean).join(' · ')) + '</td>' : '<td colspan="2" class="miss">غير موجود</td>') + '</tr>'; }).join('') +
     '</tbody></table></div>';
+  $('preview').querySelectorAll('.name-in').forEach(inp => inp.addEventListener('input', () => {
+    const v = inp.value.trim();
+    if (v) NAMES[inp.dataset.ctrl] = v; else delete NAMES[inp.dataset.ctrl];
+  }));
 }
 $('fCtrls').addEventListener('input', () => { clearTimeout(prevTimer); prevTimer = setTimeout(renderPreview, 400); });
 
 function resetForm() {
-  EDIT_ID = null;
+  EDIT_ID = null; NAMES = {};
   $('fName').value = ''; $('fCtrls').value = ''; $('fIcon').value = 'fa-x-ray'; $('fOrder').value = String(ROOMS.length + 1);
   $('formTitle').innerHTML = '<i class="fas fa-plus-circle"></i> غرفة جديدة';
   $('preview').innerHTML = ''; $('msg').textContent = '';
@@ -155,6 +164,7 @@ async function loadRooms() {
     EDIT_ID = r.id;
     $('fName').value = r.name || ''; $('fIcon').value = r.icon || 'fa-door-open'; $('fOrder').value = r.order ?? 1;
     $('fCtrls').value = (r.controlNos || []).join('\n');
+    NAMES = { ...(r.names || {}) };
     $('formTitle').innerHTML = '<i class="fas fa-pen"></i> تعديل: ' + esc(r.name);
     $('msg').textContent = '';
     renderPreview();
@@ -174,7 +184,10 @@ $('btnSave').addEventListener('click', async () => {
   const msg = $('msg');
   if (!name) { msg.style.color = 'var(--red)'; msg.textContent = 'اكتب اسم الغرفة.'; return; }
   if (!controlNos.length) { msg.style.color = 'var(--red)'; msg.textContent = 'أضف رقم كونترول واحداً على الأقل.'; return; }
-  const data = { name, icon: $('fIcon').value, order: Number($('fOrder').value) || 0, controlNos, updatedAt: new Date().toISOString(), updatedBy: profile.email };
+  // نحفظ الأسماء المخصصة للأجهزة الموجودة في القائمة فقط
+  const names = {};
+  controlNos.forEach(c => { if (NAMES[c]) names[c] = NAMES[c]; });
+  const data = { name, icon: $('fIcon').value, order: Number($('fOrder').value) || 0, controlNos, names, updatedAt: new Date().toISOString(), updatedBy: profile.email };
   $('btnSave').disabled = true;
   try {
     if (EDIT_ID) await setDoc(doc(db, 'watch_rooms', EDIT_ID), data);
@@ -183,6 +196,7 @@ $('btnSave').addEventListener('click', async () => {
     EDIT_ID = null;
     await loadRooms();
     $('formTitle').innerHTML = '<i class="fas fa-plus-circle"></i> غرفة جديدة';
+    NAMES = {};
     $('fName').value = ''; $('fCtrls').value = ''; $('preview').innerHTML = ''; $('fOrder').value = String(ROOMS.length + 1);
   } catch (e) {
     console.error(e);
