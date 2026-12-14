@@ -233,13 +233,7 @@ body.pd tr { page-break-inside: avoid; }
 <script type="module">
 import { db } from "./firebase-init.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-function fmtSync(ts) {
-  try {
-    const d = ts && ts.toDate ? ts.toDate() : (ts ? new Date(ts) : null);
-    if (!d || isNaN(d.getTime())) return '';
-    return 'آخر مزامنة: ' + d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
-  } catch (e) { return ''; }
-}
+import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
 const IN_PROGRESS = ['pending for approval', 'approved'];
 let RAW_DATA = [];
 let VIEW = [];
@@ -249,72 +243,15 @@ const charts = {};
 const $ = id => document.getElementById(id);
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 const DAY = 86400000;
-// قراءة مستند مع إعادة المحاولة: اتصال Firestore (Long-Polling) ينقطع أحياناً مع الأجزاء الكبيرة
-async function getDocR(ref, tries = 4) {
-  for (let i = 0; i < tries; i++) {
-    try { return await getDoc(ref); }
-    catch (e) {
-      if (i === tries - 1) throw e;
-      await new Promise(r => setTimeout(r, 1500 * (i + 1)));
-    }
-  }
-}
-
-// قراءة النسخة المضغوطة (cmz_*) إن وُجدت: حجمها حوالي عُشر الأجزاء العادية فتُحمَّل أسرع بكثير
-async function loadPackedRows(meta) {
-  const parts = meta.packedChunks || 0;
-  if (!parts || typeof DecompressionStream === 'undefined') return null;
-  const snaps = await Promise.all(Array.from({ length: parts }, (_, i) => getDocR(doc(db, 'maintenance_data', 'cmz_' + i))));
-  const bufs = snaps.map(s => { const z = s.exists() ? s.data().z : null; return z && z.toUint8Array ? z.toUint8Array() : null; });
-  if (bufs.some(b => !b)) return null;
-  const all = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0));
-  let off = 0; bufs.forEach(b => { all.set(b, off); off += b.length; });
-  const stream = new Blob([all]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return JSON.parse(await new Response(stream).text());
-}
-// تحميل صفوف CM من الكاش إن كان مطابقاً لآخر مزامنة، وإلا من القاعدة جزءاً جزءاً (مشترك مع الصفحة الرئيسية)
-async function loadCmRows(meta) {
-  const CACHE_KEY = 'cmCacheV2';
-  const n = meta.totalChunks || 0;
-  const STAMP = meta.updatedAt && meta.updatedAt.toMillis ? meta.updatedAt.toMillis() : String(meta.updatedAt || '');
-  let cached = null;
-  try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { cached = null; }
-  if (cached && cached.stamp === STAMP && cached.totalChunks === n && Array.isArray(cached.rows)) return { rows: cached.rows, stale: false };
-  try {
-    let packed = null;
-    try { packed = await loadPackedRows(meta); } catch (e) { console.warn('packed load failed, falling back', e); }
-    if (packed) {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ stamp: STAMP, totalChunks: n, rows: packed })); } catch (e) {}
-      return { rows: packed, stale: false };
-    }
-    const rows = [];
-    for (let i = 0; i < n; i++) {
-      const cs = await getDocR(doc(db, 'maintenance_data', 'cm_' + i));
-      if (cs.exists()) (cs.data().rows || []).forEach(o => rows.push(o));
-    }
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ stamp: STAMP, totalChunks: n, rows })); } catch (e) {}
-    return { rows, stale: false };
-  } catch (e) {
-    // تعذر التحديث: نعرض آخر نسخة محفوظة بدل صفحة فارغة
-    if (cached && Array.isArray(cached.rows) && cached.rows.length) { console.warn(e); return { rows: cached.rows, stale: true }; }
-    throw e;
-  }
-}
-
 window.addEventListener('DOMContentLoaded', async () => {
 const badge = $('statusBadge');
 try {
 RAW_DATA = [];
-const metaSnap = await getDocR(doc(db, 'maintenance_data', 'cm_meta'));
-let STALE = false;
-if (metaSnap.exists()) {
-const meta = metaSnap.data();
-try { localStorage.removeItem('cmCacheV1'); } catch (e) {}
-const syncTxt = fmtSync(meta.updatedAt); if (syncTxt) $('lastSyncLabel').textContent = syncTxt;
-const loaded = await loadCmRows(meta);
-STALE = loaded.stale;
-const rawRows = loaded.rows;
-rawRows.forEach(o => RAW_DATA.push(buildCmRow(o)));
+const loaded = await loadMaintenanceRows('cm');
+const STALE = loaded.stale;
+if (loaded.meta) {
+const syncTxt = fmtSync(loaded.meta.updatedAt); if (syncTxt) $('lastSyncLabel').textContent = syncTxt;
+loaded.rows.forEach(o => RAW_DATA.push(buildCmRow(o)));
 }
 if (RAW_DATA.length === 0) {
 badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-times"></i> لا توجد بيانات';

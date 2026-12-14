@@ -168,7 +168,7 @@ body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--t
 </a>
 <a href="ppm_dashboard.html" class="portal-card pc-ppm">
 <div class="pc-top"><div class="portal-icon"><i class="fas fa-calendar-check"></i></div>
-<div class="portal-info"><h3>الصيانة الوقائية (PPM)</h3><p>الالتزام بالخطة المجدولة والأوامر المتأخرة وتحت الإجراء.</p><p class="pc-freq"><i class="fas fa-rotate"></i> البيانات تُحدَّث مرة واحدة كل شهر</p></div></div>
+<div class="portal-info"><h3>الصيانة الوقائية (PPM)</h3><p>الالتزام بالخطة المجدولة والأوامر المتأخرة وتحت الإجراء.</p><p class="pc-freq"><i class="fas fa-rotate"></i> <span class="ppm-sync-label">البيانات تُحدَّث تلقائياً من I-Assets</span></p></div></div>
 <div class="pc-stats">
 <div class="pc-stat"><b id="pc-ppm-total">-</b><span>مستحق</span></div>
 <div class="pc-stat"><b id="pc-ppm-rate">-</b><span>التزام</span></div>
@@ -200,7 +200,7 @@ body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--t
 </div>
 
 <div class="group" style="--gc:#16a34a; --gbg:#dcfce7">
-<div class="group-title"><span class="gi"><i class="fas fa-calendar-check"></i></span> الصيانة الوقائية (PPM) <small>البيانات تُحدَّث مرة واحدة كل شهر · حتى نهاية الشهر الحالي</small></div>
+<div class="group-title"><span class="gi"><i class="fas fa-calendar-check"></i></span> الصيانة الوقائية (PPM) <small><span class="ppm-sync-label">البيانات تُحدَّث تلقائياً من I-Assets</span> · حتى نهاية الشهر الحالي</small></div>
 <div class="grid-kpi">
 <div class="kpi-card"><div class="kpi-label">إجمالي المستحق</div><div class="kpi-val" id="ex-ppm-total">0</div><div class="kpi-sub">Total Scheduled</div></div>
 <div class="kpi-card"><div class="kpi-label">نسبة الالتزام</div><div class="kpi-val" id="ex-ppm-rate">0%</div><div class="kpi-sub" id="ex-ppm-gap">المستهدف 90%</div></div>
@@ -317,85 +317,27 @@ document.getElementById('loginEmail').addEventListener('keypress', e => { if (e.
 <script type="module">
 import { db } from "./firebase-init.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-function fmtSync(ts) {
-  try {
-    const d = ts && ts.toDate ? ts.toDate() : (ts ? new Date(ts) : null);
-    if (!d || isNaN(d.getTime())) return '';
-    return 'آخر مزامنة: ' + d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
-  } catch (e) { return ''; }
-}
+import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
 const TARGET = 90;
 const DAY = 86400000;
 const charts = {};
 const $ = id => document.getElementById(id);
-
-async function getDocR(ref, tries, delayMs) {
-tries = tries || 3; delayMs = delayMs || 1200;
-for (let i = 0; i < tries; i++) {
-try { return await getDoc(ref); }
-catch (e) {
-if (i === tries - 1) throw e;
-await new Promise(function (r) { setTimeout(r, delayMs * (i + 1)); });
-}
-}
-}
-
-
-// قراءة النسخة المضغوطة (cmz_*) إن وُجدت: حجمها حوالي عُشر الأجزاء العادية فتُحمَّل أسرع بكثير
-async function loadPackedRows(meta) {
-  const parts = meta.packedChunks || 0;
-  if (!parts || typeof DecompressionStream === 'undefined') return null;
-  const snaps = await Promise.all(Array.from({ length: parts }, (_, i) => getDocR(doc(db, 'maintenance_data', 'cmz_' + i))));
-  const bufs = snaps.map(s => { const z = s.exists() ? s.data().z : null; return z && z.toUint8Array ? z.toUint8Array() : null; });
-  if (bufs.some(b => !b)) return null;
-  const all = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0));
-  let off = 0; bufs.forEach(b => { all.set(b, off); off += b.length; });
-  const stream = new Blob([all]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return JSON.parse(await new Response(stream).text());
-}
-// تحميل صفوف CM من نفس كاش لوحة CM (cmCacheV2) إن كان مطابقاً لآخر مزامنة، وإلا جزءاً جزءاً
-async function loadCmRowsCached(meta) {
-const CACHE_KEY = 'cmCacheV2';
-const n = meta.totalChunks || 0;
-const STAMP = meta.updatedAt && meta.updatedAt.toMillis ? meta.updatedAt.toMillis() : String(meta.updatedAt || '');
-let cached = null;
-try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { cached = null; }
-if (cached && cached.stamp === STAMP && cached.totalChunks === n && Array.isArray(cached.rows)) return cached.rows;
-try {
-let packed = null;
-try { packed = await loadPackedRows(meta); } catch (e) { console.warn('packed load failed, falling back', e); }
-if (packed) {
-try { localStorage.setItem(CACHE_KEY, JSON.stringify({ stamp: STAMP, totalChunks: n, rows: packed })); } catch (e) {}
-return packed;
-}
-const rows = [];
-for (let i = 0; i < n; i++) {
-const cs = await getDocR(doc(db, 'maintenance_data', 'cm_' + i), 4);
-if (cs.exists()) (cs.data().rows || []).forEach(o => rows.push(o));
-}
-try { localStorage.setItem(CACHE_KEY, JSON.stringify({ stamp: STAMP, totalChunks: n, rows })); } catch (e) {}
-return rows;
-} catch (e) {
-if (cached && Array.isArray(cached.rows) && cached.rows.length) { console.warn(e); return cached.rows; }
-throw e;
-}
-}
 
 let __loadRetryCount = 0;
 async function loadDashboardData() {
 const badge = $('statusBadge');
 let rows = [];
 try {
-const [cmMetaSnap, ppmMetaSnap] = await Promise.all([getDocR(doc(db, 'maintenance_data', 'cm_meta')), getDocR(doc(db, 'maintenance_data', 'ppm_meta'))]);
-if (cmMetaSnap.exists()) {
-const cmSyncTxt = fmtSync(cmMetaSnap.data().updatedAt);
+const [cm, ppm] = await Promise.all([loadMaintenanceRows('cm'), loadMaintenanceRows('ppm')]);
+if (cm.meta) {
+const cmSyncTxt = fmtSync(cm.meta.updatedAt);
 if (cmSyncTxt) document.querySelectorAll('.cm-sync-label').forEach(el => { el.textContent = cmSyncTxt; });
-(await loadCmRowsCached(cmMetaSnap.data())).forEach(o => rows.push(buildCmExecRow(o)));
+cm.rows.forEach(o => rows.push(buildCmExecRow(o)));
 }
-if (ppmMetaSnap.exists()) {
-const n = ppmMetaSnap.data().totalChunks || 0;
-const snaps = await Promise.all(Array.from({ length: n }, (_, i) => getDocR(doc(db, 'maintenance_data', 'ppm_' + i))));
-snaps.forEach(cs => { if (cs.exists()) (cs.data().rows || []).forEach(o => { const r = buildPpmExecRow(o); if (r) rows.push(r); }); });
+if (ppm.meta) {
+const ppmSyncTxt = fmtSync(ppm.meta.updatedAt);
+if (ppmSyncTxt) document.querySelectorAll('.ppm-sync-label').forEach(el => { el.textContent = ppmSyncTxt; });
+ppm.rows.forEach(o => { const r = buildPpmExecRow(o); if (r) rows.push(r); });
 }
 if (rows.length > 0) {
 badge.className = 'status-badge st-success';

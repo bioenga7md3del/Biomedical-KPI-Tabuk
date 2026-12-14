@@ -116,7 +116,7 @@ tbody tr:hover { background: #f0f9ff; }
 <div>
 <h1>مؤشرات الصيانة الوقائية (PPM)</h1>
 <p>متابعة الالتزام بخطة الصيانة المجدولة</p>
-<p class="update-freq"><i class="fas fa-rotate"></i> البيانات تُحدَّث مرة واحدة كل شهر</p>
+<p class="update-freq"><i class="fas fa-rotate"></i> <span id="lastSyncLabel">البيانات تُحدَّث تلقائياً من I-Assets</span></p>
 </div>
 </div>
 <div class="header-actions">
@@ -224,8 +224,7 @@ tbody tr:hover { background: #f0f9ff; }
 
 <script type="module">
 import { db } from "./firebase-init.js";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-const FILE_URL = 'data/PPM.xlsx';
+import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
 const TARGET = 90;
 const DAY = 86400000;
 let RAW_DATA = [];
@@ -241,16 +240,15 @@ $('monthFilter').value = now.getFullYear() + '-' + String(now.getMonth() + 1).pa
 const badge = $('statusBadge');
 try {
 RAW_DATA = [];
-const metaSnap = await getDoc(doc(db, 'maintenance_data', 'ppm_meta'));
-if (metaSnap.exists()) {
-const n = metaSnap.data().totalChunks || 0;
-const chunkSnaps = await Promise.all(Array.from({ length: n }, (_, i) => getDoc(doc(db, 'maintenance_data', 'ppm_' + i))));
-chunkSnaps.forEach(cs => { if (cs.exists()) (cs.data().rows || []).forEach(o => RAW_DATA.push(buildPpmRow(o))); });
+const loaded = await loadMaintenanceRows('ppm');
+if (loaded.meta) {
+const syncTxt = fmtSync(loaded.meta.updatedAt); if (syncTxt) $('lastSyncLabel').textContent = syncTxt;
+loaded.rows.forEach(o => RAW_DATA.push(buildPpmRow(o)));
 }
 if (RAW_DATA.length === 0) {
 badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-times"></i> لا توجد بيانات';
 } else {
-badge.className = 'status-badge st-success'; badge.innerHTML = '<i class="fas fa-check"></i> متصل (' + RAW_DATA.length + ' أمر وقائي)';
+badge.className = loaded.stale ? 'status-badge st-error' : 'status-badge st-success'; badge.innerHTML = '<i class="fas fa-' + (loaded.stale ? 'exclamation-triangle' : 'check') + '"></i> ' + (loaded.stale ? 'نسخة محفوظة' : 'متصل') + ' (' + RAW_DATA.length + ' أمر وقائي)';
 $('emptyState').style.display = 'none';
 $('dashboard').style.display = 'block';
 initFilters();
@@ -258,7 +256,7 @@ updateDashboard();
 }
 } catch (e) {
 console.error(e);
-badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> خطأ في الاتصال بالملف';
+badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال، <a href="javascript:location.reload()" style="color:inherit;text-decoration:underline">أعد المحاولة</a>';
 }
 });
 
