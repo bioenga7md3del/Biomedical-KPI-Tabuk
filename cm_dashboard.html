@@ -259,6 +259,19 @@ async function getDocR(ref, tries = 4) {
     }
   }
 }
+
+// قراءة النسخة المضغوطة (cmz_*) إن وُجدت: حجمها حوالي عُشر الأجزاء العادية فتُحمَّل أسرع بكثير
+async function loadPackedRows(meta) {
+  const parts = meta.packedChunks || 0;
+  if (!parts || typeof DecompressionStream === 'undefined') return null;
+  const snaps = await Promise.all(Array.from({ length: parts }, (_, i) => getDocR(doc(db, 'maintenance_data', 'cmz_' + i))));
+  const bufs = snaps.map(s => { const z = s.exists() ? s.data().z : null; return z && z.toUint8Array ? z.toUint8Array() : null; });
+  if (bufs.some(b => !b)) return null;
+  const all = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0));
+  let off = 0; bufs.forEach(b => { all.set(b, off); off += b.length; });
+  const stream = new Blob([all]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(stream).text());
+}
 // تحميل صفوف CM من الكاش إن كان مطابقاً لآخر مزامنة، وإلا من القاعدة جزءاً جزءاً (مشترك مع الصفحة الرئيسية)
 async function loadCmRows(meta) {
   const CACHE_KEY = 'cmCacheV2';
@@ -268,6 +281,12 @@ async function loadCmRows(meta) {
   try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { cached = null; }
   if (cached && cached.stamp === STAMP && cached.totalChunks === n && Array.isArray(cached.rows)) return { rows: cached.rows, stale: false };
   try {
+    let packed = null;
+    try { packed = await loadPackedRows(meta); } catch (e) { console.warn('packed load failed, falling back', e); }
+    if (packed) {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ stamp: STAMP, totalChunks: n, rows: packed })); } catch (e) {}
+      return { rows: packed, stale: false };
+    }
     const rows = [];
     for (let i = 0; i < n; i++) {
       const cs = await getDocR(doc(db, 'maintenance_data', 'cm_' + i));
