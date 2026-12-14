@@ -53,6 +53,8 @@ body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--t
 .kpi-label { font-size: .85rem; color: var(--muted); font-weight: 700; }
 .kpi-val { font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
 .kpi-sub { font-size: .75rem; color: var(--muted); font-weight: 600; }
+.kpi-trend { font-size: .72rem; font-weight: 700; margin-top: 3px; color: var(--muted); }
+.kpi-trend .up-bad, .kpi-trend .down-bad { color: #dc2626; } .kpi-trend .up-good, .kpi-trend .down-good { color: #16a34a; }
 
 .filters { background: var(--surface); border-radius: 14px; border: 1px solid var(--line); padding: 1.1rem 1.3rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
 .filters-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
@@ -173,16 +175,16 @@ body.pd tr { page-break-inside: avoid; }
 </div>
 
 <div class="grid-kpi">
-<div class="kpi-card"><div class="kpi-ico" style="background:#dbeafe;color:var(--primary-2)"><i class="fas fa-clipboard-list"></i></div><div><div class="kpi-label">إجمالي البلاغات</div><div class="kpi-val" id="kpi-total" style="color:var(--primary-2)">0</div><div class="kpi-sub">Total Corrective WOs</div></div></div>
+<div class="kpi-card"><div class="kpi-ico" style="background:#dbeafe;color:var(--primary-2)"><i class="fas fa-clipboard-list"></i></div><div><div class="kpi-label">إجمالي البلاغات</div><div class="kpi-val" id="kpi-total" style="color:var(--primary-2)">0</div><div class="kpi-sub">Total Corrective WOs</div><div class="kpi-trend" id="tr-total"></div></div></div>
 <div class="kpi-card"><div class="kpi-ico" style="background:#dcfce7;color:var(--green)"><i class="fas fa-circle-check"></i></div><div><div class="kpi-label">تم الإنجاز</div><div class="kpi-val" id="kpi-closed" style="color:var(--green)">0</div><div class="kpi-sub" id="kpi-rate-sub">Signed Off</div></div></div>
 
-<div class="kpi-card"><div class="kpi-ico" style="background:#ffedd5;color:var(--orange)"><i class="fas fa-bolt"></i></div><div><div class="kpi-label">متوسط الاستجابة</div><div class="kpi-val" id="kpi-resp" style="color:var(--orange)">0</div><div class="kpi-sub">أيام (Fail → Start)</div></div></div>
-<div class="kpi-card"><div class="kpi-ico" style="background:#cffafe;color:var(--cyan)"><i class="fas fa-stopwatch"></i></div><div><div class="kpi-label">متوسط الإصلاح</div><div class="kpi-val" id="kpi-fix" style="color:var(--cyan)">0</div><div class="kpi-sub">أيام (Fail → Closed)</div></div></div>
+<div class="kpi-card"><div class="kpi-ico" style="background:#ffedd5;color:var(--orange)"><i class="fas fa-bolt"></i></div><div><div class="kpi-label">متوسط الاستجابة</div><div class="kpi-val" id="kpi-resp" style="color:var(--orange)">0</div><div class="kpi-sub">أيام (Fail → Start)</div><div class="kpi-trend" id="tr-resp"></div></div></div>
+<div class="kpi-card"><div class="kpi-ico" style="background:#cffafe;color:var(--cyan)"><i class="fas fa-stopwatch"></i></div><div><div class="kpi-label">متوسط الإصلاح</div><div class="kpi-val" id="kpi-fix" style="color:var(--cyan)">0</div><div class="kpi-sub">أيام (Fail → Closed)</div><div class="kpi-trend" id="tr-fix"></div></div></div>
 
 </div>
 
 <div class="charts">
-<div class="chart-card wide"><h4 style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><span><i class="fas fa-chart-line" style="color:var(--primary-2)"></i> الاتجاه اليومي للبلاغات (المسجّل مقابل المنجز)</span><select id="trendMonthSel" class="trend-month-sel"><option value="">كل الفترة</option></select></h4><div class="chart-box"><canvas id="chTrend"></canvas></div></div>
+<div class="chart-card wide"><h4 style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><span><i class="fas fa-chart-line" style="color:var(--primary-2)"></i> <span id="trendTitle">الاتجاه اليومي: البلاغات المسجّلة والمفتوح المتراكم</span></span><select id="trendMonthSel" class="trend-month-sel"><option value="">كل الفترة</option></select></h4><div class="chart-box"><canvas id="chTrend"></canvas></div></div>
 <div class="chart-card"><h4 id="mainChartTitle"><i class="fas fa-hospital" style="color:var(--primary-2)"></i> المواقع الأكثر تسجيلاً للأعطال</h4><div class="chart-box"><canvas id="chartMain"></canvas></div></div>
 <div class="chart-card"><h4><i class="fas fa-chart-pie" style="color:var(--yellow)"></i> أكثر الأجهزة تعطلاً (Top 10)</h4><div class="chart-box"><canvas id="chartDevices"></canvas></div></div>
 
@@ -333,6 +335,7 @@ tech: o.tech || 'Unknown',
 status: status,
 isOpen: !isClosed,
 dFail: dFail,
+dSign: (isClosed && dSign && !isNaN(dSign.getTime())) ? dSign : null,
 resp: resp > 0 ? resp : 0,
 fix: fix > 0 ? fix : 0,
 cls: String(o.cls || '').trim()
@@ -372,6 +375,33 @@ sel.innerHTML = '<option value="">كل المواقع</option>' + names.map(func
 sel.onchange = function () { SITE_FILTER = sel.value; updateDashboard(); };
 }
 
+const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+// يقارن من أول الشهر الحالي حتى اليوم بنفس الأيام من الشهر السابق (مقارنة عادلة لشهر لم يكتمل)
+function renderMonthCompare(data) {
+  const now = new Date();
+  const curStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const prevEnd = new Date(prevStart.getFullYear(), prevStart.getMonth(), Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth(), 0).getDate()), 23, 59, 59);
+  const cur = data.filter(r => r.dFail && r.dFail >= curStart && r.dFail <= now);
+  const prev = data.filter(r => r.dFail && r.dFail >= prevStart && r.dFail <= prevEnd);
+  const prevName = MONTHS_AR[prevStart.getMonth()];
+  const set = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
+  if (!prev.length) { ['tr-total', 'tr-resp', 'tr-fix'].forEach(id => set(id, '')); return; }
+  // lowerIsBetter: انخفاض القيمة تحسّن (للأيام وعدد الأعطال)
+  const delta = (c, p, unit, lowerIsBetter) => {
+    if (c == null || p == null) return '';
+    if (Math.abs(c - p) < 0.05) return '<span>= مثل ' + prevName + '</span>';
+    const up = c > p;
+    const cls = up ? (lowerIsBetter ? 'up-bad' : 'up-good') : (lowerIsBetter ? 'down-good' : 'down-bad');
+    const txt = unit === '%' ? Math.abs(Math.round((c - p) / p * 100)) + '%' : Math.abs(c - p).toFixed(1) + ' ' + unit;
+    return '<span class="' + cls + '">' + (up ? '▲ ' : '▼ ') + txt + '</span> عن نفس الفترة من ' + prevName;
+  };
+  set('tr-total', 'هذا الشهر ' + cur.length + ' · ' + delta(cur.length, prev.length, '%', true));
+  const cc = cur.filter(r => !r.isOpen), pc = prev.filter(r => !r.isOpen);
+  set('tr-resp', delta(avg(cc, 'resp'), avg(pc, 'resp'), 'يوم', true));
+  set('tr-fix', delta(avg(cc, 'fix'), avg(pc, 'fix'), 'يوم', true));
+}
+
 function updateDashboard() {
 const data = SITE_FILTER ? RAW_DATA.filter(function (r) { return r.site === SITE_FILTER; }) : RAW_DATA;
 VIEW = data;
@@ -392,11 +422,12 @@ $('kpi-fix').textContent = f1(aF);
 $('h-total').textContent = total;
 $('h-rate').textContent = rate + '%';
 $('h-fix').textContent = f1(aF);
-$('heroSub').textContent = 'المعروض ' + total + ' بلاغ من أصل ' + RAW_DATA.length + (REPORT_LABEL ? ' - ' + REPORT_LABEL : '');
+$('heroSub').textContent = 'المعروض ' + total + ' بلاغ من أصل ' + RAW_DATA.length + (SITE_FILTER ? ' - ' + SITE_FILTER : '') + (REPORT_LABEL ? ' - ' + REPORT_LABEL : '');
 
 
 renderCharts(data);
 renderIndicators(data);
+renderMonthCompare(data);
 }
 
 
@@ -489,14 +520,31 @@ function renderRankList(id, items) {
 
 
 function renderTrendChart(data, month) {
-var byDay = {};
-data.forEach(function (r) { if (!r.dFail) return; var k = dayKey(r.dFail); if (month && k.slice(0, 7) !== month) return; if (!byDay[k]) byDay[k] = { t: 0, c: 0 }; byDay[k].t++; if (!r.isOpen) byDay[k].c++; });
-var days = Object.keys(byDay).sort();
+var reg = {}, delta = {};
+data.forEach(function (r) {
+  if (!r.dFail) return;
+  var k = dayKey(r.dFail);
+  reg[k] = (reg[k] || 0) + 1;
+  delta[k] = (delta[k] || 0) + 1;
+  // الأمر المغلق يخرج من المفتوح يوم إغلاقه؛ المغلق بلا تاريخ إغلاق لا يُحسب مفتوحاً
+  var closeKey = r.isOpen ? null : (r.dSign ? dayKey(r.dSign) : k);
+  if (closeKey) delta[closeKey] = (delta[closeKey] || 0) - 1;
+});
+var todayKey = dayKey(new Date());
+var allDays = Object.keys(Object.assign({}, reg, delta)).filter(function (d) { return d <= todayKey; }).sort();
+var backlog = {}, run = 0;
+allDays.forEach(function (d) { run += delta[d] || 0; backlog[d] = Math.max(0, run); });
+var days = allDays.filter(function (d) { return !month || d.slice(0, 7) === month; });
+var tt = document.getElementById('trendTitle');
+if (tt) {
+  var mName = month ? MONTHS_AR[parseInt(month.slice(5, 7), 10) - 1] + ' ' + month.slice(0, 4) : '';
+  tt.textContent = 'الاتجاه اليومي: البلاغات المسجّلة والمفتوح المتراكم' + (mName ? ' - ' + mName : '');
+}
 draw('chTrend', {
 type: 'line',
 data: { labels: days.map(function (d) { return d.substring(5); }), datasets: [
-{ label: 'بلاغات مسجّلة', data: days.map(function (d) { return byDay[d].t; }), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.12)', fill: true, tension: .35, pointRadius: 2 },
-{ label: 'منجزة', data: days.map(function (d) { return byDay[d].c; }), borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,.08)', fill: true, tension: .35, pointRadius: 2 }
+{ label: 'بلاغات مسجّلة', data: days.map(function (d) { return reg[d] || 0; }), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.10)', fill: true, tension: .35, pointRadius: 2 },
+{ label: 'مفتوح متراكم (آخر اليوم)', data: days.map(function (d) { return backlog[d]; }), borderColor: '#dc2626', backgroundColor: 'transparent', fill: false, tension: .2, pointRadius: 0, borderWidth: 2.5 }
 ] },
 options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
 });

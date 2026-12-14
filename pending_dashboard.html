@@ -61,7 +61,9 @@ body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--t
 .hero-stat span { font-size: .82rem; opacity: .85; font-weight: 700; }
 
 /* ===== KPI ===== */
-.grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.grid-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+@media (max-width: 1100px) { .grid-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .grid-kpi { gap: .6rem; } .grid-kpi .kpi-card { padding: .8rem; gap: 8px; } .grid-kpi .kpi-ico { display: none; } .grid-kpi .kpi-val { font-size: 1.5rem; } }
 .kpi-card { background: var(--surface); padding: 1.1rem 1.3rem; border-radius: 14px; box-shadow: 0 2px 8px rgba(15,23,42,.05); border: 1px solid var(--line); display: flex; align-items: center; gap: 14px; transition: .2s; }
 .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(15,23,42,.09); }
 .kpi-ico { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
@@ -85,7 +87,12 @@ body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--t
 .active-filters { margin-top: 10px; font-size: .82rem; color: var(--muted); font-weight: 700; }
 
 /* ===== Charts ===== */
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+@media (max-width: 1100px) { .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .charts { grid-template-columns: 1fr; } }
+.chart-box .chart-empty { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #94a3b8; font-weight: 700; font-size: .9rem; text-align: center; background: var(--surface); }
+.chart-box .chart-empty i { font-size: 1.8rem; opacity: .6; }
+.chart-box.is-empty .chart-empty { display: flex; }
 .chart-card { background: var(--surface); border-radius: 14px; border: 1px solid var(--line); padding: 1.1rem 1.2rem; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
 .chart-card h4 { margin: 0 0 10px; font-size: .95rem; color: #334155; display: flex; align-items: center; gap: 8px; }
 .chart-box { position: relative; height: 250px; }
@@ -110,6 +117,8 @@ th.sorted .si { opacity: 1; color: var(--primary-2); }
 th.nosort { cursor: default; }
 .main-row { border-bottom: 1px solid #f1f5f9; transition: .15s; }
 .main-row:hover { background: #f0f9ff; }
+.main-row.row-critical { background: #fff1f2; }
+.main-row.row-critical:hover { background: #ffe4e6; }
 .main-row td { padding: 12px; vertical-align: middle; font-size: .87rem; }
 .rowbar { box-shadow: inset -4px 0 0 var(--bar, transparent); }
 
@@ -311,8 +320,8 @@ th { background: #eee !important; position: static; }
 <div class="chart-card"><h4><i class="fas fa-hospital" style="color:var(--primary-2)"></i> الأوامر حسب الموقع</h4><div class="chart-box"><canvas id="chSite"></canvas></div></div>
 <div class="chart-card"><h4><i class="fas fa-chart-pie" style="color:var(--purple)"></i> توزيع الحالات</h4><div class="chart-box"><canvas id="chStatus"></canvas></div></div>
 <div class="chart-card"><h4><i class="fas fa-hourglass-half" style="color:var(--yellow)"></i> توزيع التقادم</h4><div class="chart-box"><canvas id="chAge"></canvas></div></div>
-<div class="chart-card"><h4><i class="fas fa-power-off" style="color:#b45309"></i> حالة تشغيل الأجهزة</h4><div class="chart-box"><canvas id="chUsage"></canvas></div></div>
-<div class="chart-card"><h4><i class="fas fa-clone" style="color:var(--primary-2)"></i> توفر الجهاز البديل</h4><div class="chart-box"><canvas id="chBackup"></canvas></div></div>
+<div class="chart-card"><h4><i class="fas fa-power-off" style="color:#b45309"></i> حالة تشغيل الأجهزة</h4><div class="chart-box"><canvas id="chUsage"></canvas><div class="chart-empty"><i class="far fa-comment-dots"></i>لا توجد إفادات من المواقع بعد</div></div></div>
+<div class="chart-card"><h4><i class="fas fa-clone" style="color:var(--primary-2)"></i> توفر الجهاز البديل</h4><div class="chart-box"><canvas id="chBackup"></canvas><div class="chart-empty"><i class="far fa-comment-dots"></i>لا توجد إفادات من المواقع بعد</div></div></div>
 <div class="chart-card"><h4><i class="fas fa-user-gear" style="color:var(--green)"></i> أعلى الفنيين حملاً</h4><div class="chart-box"><canvas id="chTech"></canvas></div></div>
 </div>
 
@@ -605,6 +614,9 @@ return String(x || '').localeCompare(String(y || ''), 'ar') * s.dir;
 });
 }
 
+// اسم مختصر للموقع داخل الجدول (الاسم الكامل يظهر عند تمرير الماوس)
+function shortSite(s) { return String(s || '-').replace(/^مستشف[ىي]\s+/, '').replace(/\s+العام$/, ''); }
+
 function renderTable(n) {
 renderHead(n);
 const tbody = $('body' + n);
@@ -622,14 +634,14 @@ const badgeClass = 'age-' + row.ageCat;
 const device = String(row.device || '');
 const shortDev = device.length > 46 ? device.substring(0, 46) + '...' : device;
 const tr = document.createElement('tr');
-tr.className = 'main-row rowbar';
+tr.className = 'main-row rowbar' + (row.ageCat === 'red' && !row.hasUpdate ? ' row-critical' : '');
 tr.style.setProperty('--bar', AGE_COL[row.ageCat]);
 tr.innerHTML =
 '<td class="col-wo" style="font-weight:800; color:var(--primary);">' + (row.hiddenFromViewer ? '<span class="hidden-badge" title="مخفي عن حسابات العرض"><i class="fas fa-eye-slash"></i> مخفي</span>' : '') + esc(row.id) + '</td>' +
 '<td class="col-fail" style="direction:ltr; text-align:right; white-space:nowrap;">' + esc(String(row.failDate || row.startDate || '-').substring(0, 16)) + '</td>' +
 '<td class="col-aging"><span class="badge ' + badgeClass + '">' + row.agingDays + ' يوم</span></td>' +
 '<td class="col-status"><span class="badge ' + (STATUS_CLS[row.status] || 'st-other') + '">' + esc(STATUS_AR[row.status] || row.status) + '</span></td>' +
-'<td class="col-site" style="font-weight:700;">' + esc(row.site) + '</td>' +
+'<td class="col-site" style="font-weight:700; white-space:nowrap;" title="' + esc(row.site) + '">' + esc(shortSite(row.site)) + '</td>' +
 '<td class="col-dept">' + esc(row.dept || '-') + '</td>' +
 '<td class="col-mfg">' + esc(row.manufacturer || '-') + '</td>' +
 '<td class="col-device" title="' + esc(device) + '">' + esc(shortDev) + '</td>' +
@@ -686,6 +698,8 @@ if (charts[id]) charts[id].destroy();
 charts[id] = new Chart($(id), cfg);
 }
 
+function setChartEmpty(id, empty) { const box = $(id).parentElement; box.classList.toggle('is-empty', !!empty); }
+
 function renderCharts(data) {
 if (typeof Chart === 'undefined') return;
 Chart.defaults.font.family = 'Tajawal';
@@ -697,7 +711,7 @@ const cnt = (s, g) => data.filter(r => (r.site || 'غير محدد') === s && r.
 draw('chSite', {
 type: 'bar',
 data: {
-labels: sites.map(s => s.length > 22 ? s.substring(0, 22) + '…' : s),
+labels: sites.map(s => { s = shortSite(s); return s.length > 22 ? s.substring(0, 22) + '…' : s; }),
 datasets: [
 { label: 'أعطال مفتوحة', data: sites.map(s => cnt(s, 1)), backgroundColor: '#dc2626', borderRadius: 4 }
 ]
@@ -727,6 +741,8 @@ options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { di
 });
 
 // حالة التشغيل + الجهاز البديل
+setChartEmpty('chUsage', !data.some(r => r.usage === 'stopped' || r.usage === 'partial'));
+setChartEmpty('chBackup', !data.some(r => r.backup === 'yes' || r.backup === 'no' || r.backup === 'na'));
 const uc = countBy(data, r => r.usage === 'stopped' ? 'متوقف كليًا' : (r.usage === 'partial' ? 'يعمل جزئيًا' : 'لم تُحدَّد'));
 draw('chUsage', { type: 'doughnut', data: { labels: Object.keys(uc), datasets: [{ data: Object.values(uc), backgroundColor: Object.keys(uc).map(k => k === 'متوقف كليًا' ? '#dc2626' : (k === 'يعمل جزئيًا' ? '#eab308' : '#cbd5e1')), borderWidth: 2, borderColor: '#fff' }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } } });
 const bc = countBy(data, r => r.backup === 'yes' ? 'بديل متوفر' : (r.backup === 'no' ? 'لا يوجد بديل' : (r.backup === 'na' ? 'لا يحتاج بديل' : 'لم يُحدَّد')));
