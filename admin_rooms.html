@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إدارة غرف المتابعة - C-Panel</title>
+<style>html { visibility: hidden; }</style>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+:root { --primary: #1e3a8a; --primary-2: #2563eb; --bg: #eef2f7; --surface: #fff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0; --green: #16a34a; --red: #dc2626; }
+* { box-sizing: border-box; }
+body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 50px; }
+a { text-decoration: none; }
+.header { background: var(--surface); padding: .8rem 2rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.header h1 { margin: 0; font-size: 1.25rem; color: var(--primary); font-weight: 800; }
+.header p { margin: 2px 0 0; color: var(--muted); font-weight: 700; font-size: .88rem; }
+.btn { background: #f1f5f9; color: var(--text); border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-family: 'Tajawal'; font-size: .88rem; }
+.btn:hover { background: #e2e8f0; }
+.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-primary:hover { background: #1e40af; }
+.btn-danger { background: #fee2e2; color: var(--red); border-color: #fca5a5; }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+.container { max-width: 1250px; margin: 1.5rem auto; padding: 0 1.5rem; display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.2rem; align-items: start; }
+@media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1.2rem 1.4rem; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
+.card h2 { margin: 0 0 12px; font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+label { display: block; font-weight: 800; font-size: .88rem; margin: 12px 0 6px; }
+input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-family: 'Tajawal'; font-size: .95rem; background: #fff; }
+textarea { min-height: 190px; direction: ltr; text-align: left; font-family: Consolas, monospace; font-size: .88rem; }
+.row2 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+.hint { color: var(--muted); font-size: .8rem; font-weight: 600; margin-top: 4px; }
+.msg { margin-top: 12px; font-weight: 800; font-size: .9rem; }
+table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+th, td { padding: 9px 8px; border-bottom: 1px solid #f1f5f9; text-align: right; vertical-align: middle; }
+th { background: #f8fafc; color: #475569; font-weight: 800; }
+.prev { max-height: 360px; overflow: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.ok { color: var(--green); font-weight: 800; }
+.miss { color: #b45309; font-weight: 800; }
+.ltr { direction: ltr; text-align: right; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header class="header">
+<div>
+<h1><i class="fas fa-door-open"></i> إدارة غرف متابعة الأجهزة</h1>
+<p>أنشئ غرفة (مثل الأشعة أو الأسنان) وضع فيها أرقام الكونترول للأجهزة التي تريد متابعتها</p>
+</div>
+<div class="actions">
+<a href="rooms.html" class="btn btn-primary"><i class="fas fa-tv"></i> فتح شاشة الغرف</a>
+<a href="admin.html" class="btn"><i class="fas fa-arrow-right"></i> لوحة الإدارة</a>
+</div>
+</header>
+
+<div class="container">
+<div class="card">
+<h2 id="formTitle"><i class="fas fa-plus-circle"></i> غرفة جديدة</h2>
+<div class="row2">
+<div><label>اسم الغرفة</label><input id="fName" placeholder="مثال: أجهزة الأشعة - مستشفى الملك فهد"></div>
+<div><label>الأيقونة</label>
+<select id="fIcon">
+<option value="fa-x-ray">أشعة</option>
+<option value="fa-tooth">أسنان</option>
+<option value="fa-heart-pulse">قلب / مراقبة</option>
+<option value="fa-lungs">تنفس</option>
+<option value="fa-kit-medical">طوارئ</option>
+<option value="fa-bed-pulse">عناية مركزة</option>
+<option value="fa-flask-vial">مختبر</option>
+<option value="fa-syringe">عمليات</option>
+<option value="fa-baby">أطفال / حضانة</option>
+<option value="fa-droplet">غسيل كلوي</option>
+<option value="fa-door-open">عام</option>
+</select></div>
+<div><label>الترتيب</label><input id="fOrder" type="number" value="1" min="0"></div>
+</div>
+<label>أرقام الكونترول</label>
+<textarea id="fCtrls" placeholder="KFSH/RAD/12345&#10;AMLUJ/RADIOLOGY/9203&#10;..."></textarea>
+<div class="hint">رقم في كل سطر، أو مفصولة بفاصلة. تُتجاهل المسافات والتكرار.</div>
+<div class="actions" style="margin-top:14px">
+<button class="btn btn-primary" id="btnSave"><i class="fas fa-save"></i> حفظ الغرفة</button>
+<button class="btn" id="btnNew"><i class="fas fa-eraser"></i> غرفة جديدة / إلغاء التعديل</button>
+</div>
+<div class="msg" id="msg"></div>
+<div id="preview"></div>
+</div>
+
+<div class="card">
+<h2><i class="fas fa-list"></i> الغرف الحالية</h2>
+<div id="roomsList">جاري التحميل...</div>
+</div>
+</div>
+
+<script type="module">
+import { requireRole, db, esc } from "./firebase-init.js";
+import { collection, getDocs, doc, setDoc, deleteDoc, addDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { loadMaintenanceRows } from "./data-loader.js";
+
+const { profile } = await requireRole(['admin']);
+const $ = id => document.getElementById(id);
+const norm = s => String(s || '').replace(/\s+/g, '').toUpperCase();
+let ROOMS = [];
+let EDIT_ID = null;
+let DIRECTORY = null;
+
+function parseCtrls(text) {
+  const seen = new Set(), out = [];
+  String(text || '').split(/[\n,;،]+/).map(norm).filter(Boolean).forEach(c => { if (!seen.has(c)) { seen.add(c); out.push(c); } });
+  return out;
+}
+
+async function ensureDirectory() {
+  if (DIRECTORY) return DIRECTORY;
+  const [cm, ppm] = await Promise.all([loadMaintenanceRows('cm').catch(() => ({ rows: [] })), loadMaintenanceRows('ppm').catch(() => ({ rows: [] }))]);
+  DIRECTORY = new Map();
+  for (const r of ppm.rows.concat(cm.rows)) { const k = norm(r.controlNo); if (k) DIRECTORY.set(k, r); }
+  return DIRECTORY;
+}
+
+// معاينة: هل كل رقم موجود في بيانات CM/PPM؟ (غير الموجود يُحفظ أيضاً لكن بدون اسم جهاز)
+let prevTimer;
+async function renderPreview() {
+  const list = parseCtrls($('fCtrls').value);
+  if (!list.length) { $('preview').innerHTML = ''; return; }
+  $('preview').innerHTML = '<div class="hint">جاري مطابقة الأرقام...</div>';
+  const dir = await ensureDirectory();
+  const found = list.filter(c => dir.has(c)).length;
+  $('preview').innerHTML = '<div class="hint" style="margin-top:12px">' + list.length + ' رقم · <span class="ok">' + found + ' معروف</span>' +
+    (list.length - found ? ' · <span class="miss">' + (list.length - found) + ' غير موجود في بيانات CM/PPM (تأكد من كتابته)</span>' : '') + '</div>' +
+    '<div class="prev"><table><thead><tr><th>رقم الكونترول</th><th>الجهاز</th><th>الموقع</th></tr></thead><tbody>' +
+    list.map(c => { const r = dir.get(c); return '<tr><td class="ltr">' + esc(c) + '</td>' + (r ? '<td>' + esc(r.device || '') + '</td><td>' + esc([r.site, r.dept].filter(Boolean).join(' · ')) + '</td>' : '<td colspan="2" class="miss">غير موجود</td>') + '</tr>'; }).join('') +
+    '</tbody></table></div>';
+}
+$('fCtrls').addEventListener('input', () => { clearTimeout(prevTimer); prevTimer = setTimeout(renderPreview, 400); });
+
+function resetForm() {
+  EDIT_ID = null;
+  $('fName').value = ''; $('fCtrls').value = ''; $('fIcon').value = 'fa-x-ray'; $('fOrder').value = String(ROOMS.length + 1);
+  $('formTitle').innerHTML = '<i class="fas fa-plus-circle"></i> غرفة جديدة';
+  $('preview').innerHTML = ''; $('msg').textContent = '';
+}
+$('btnNew').addEventListener('click', resetForm);
+
+async function loadRooms() {
+  const snap = await getDocs(collection(db, 'watch_rooms'));
+  ROOMS = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  if (!ROOMS.length) { $('roomsList').innerHTML = '<div class="hint">لا توجد غرف بعد. أنشئ أول غرفة من النموذج.</div>'; return; }
+  $('roomsList').innerHTML = '<table><thead><tr><th>#</th><th>الغرفة</th><th>الأجهزة</th><th></th></tr></thead><tbody>' +
+    ROOMS.map(r => '<tr><td>' + esc(r.order ?? '') + '</td><td><i class="fas ' + esc(r.icon || 'fa-door-open') + '"></i> ' + esc(r.name) + '</td><td>' + (r.controlNos || []).length + '</td>' +
+      '<td class="actions"><a class="btn" href="rooms.html?room=' + encodeURIComponent(r.id) + '" title="عرض"><i class="fas fa-eye"></i></a>' +
+      '<button class="btn" data-edit="' + esc(r.id) + '" title="تعديل"><i class="fas fa-pen"></i></button>' +
+      '<button class="btn btn-danger" data-del="' + esc(r.id) + '" title="حذف"><i class="fas fa-trash"></i></button></td></tr>').join('') + '</tbody></table>';
+  $('roomsList').querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
+    const r = ROOMS.find(x => x.id === b.dataset.edit);
+    EDIT_ID = r.id;
+    $('fName').value = r.name || ''; $('fIcon').value = r.icon || 'fa-door-open'; $('fOrder').value = r.order ?? 1;
+    $('fCtrls').value = (r.controlNos || []).join('\n');
+    $('formTitle').innerHTML = '<i class="fas fa-pen"></i> تعديل: ' + esc(r.name);
+    $('msg').textContent = '';
+    renderPreview();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
+  $('roomsList').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+    const r = ROOMS.find(x => x.id === b.dataset.del);
+    if (!confirm('حذف غرفة "' + r.name + '"؟ لن تتأثر أوامر العمل أو بيانات الأجهزة.')) return;
+    try { await deleteDoc(doc(db, 'watch_rooms', r.id)); if (EDIT_ID === r.id) resetForm(); await loadRooms(); }
+    catch (e) { console.error(e); alert('تعذر الحذف: ' + e.message); }
+  }));
+}
+
+$('btnSave').addEventListener('click', async () => {
+  const name = $('fName').value.trim();
+  const controlNos = parseCtrls($('fCtrls').value);
+  const msg = $('msg');
+  if (!name) { msg.style.color = 'var(--red)'; msg.textContent = 'اكتب اسم الغرفة.'; return; }
+  if (!controlNos.length) { msg.style.color = 'var(--red)'; msg.textContent = 'أضف رقم كونترول واحداً على الأقل.'; return; }
+  const data = { name, icon: $('fIcon').value, order: Number($('fOrder').value) || 0, controlNos, updatedAt: new Date().toISOString(), updatedBy: profile.email };
+  $('btnSave').disabled = true;
+  try {
+    if (EDIT_ID) await setDoc(doc(db, 'watch_rooms', EDIT_ID), data);
+    else await addDoc(collection(db, 'watch_rooms'), { ...data, createdAt: data.updatedAt });
+    msg.style.color = 'var(--green)'; msg.textContent = '✅ تم حفظ الغرفة (' + controlNos.length + ' جهاز).';
+    EDIT_ID = null;
+    await loadRooms();
+    $('formTitle').innerHTML = '<i class="fas fa-plus-circle"></i> غرفة جديدة';
+    $('fName').value = ''; $('fCtrls').value = ''; $('preview').innerHTML = ''; $('fOrder').value = String(ROOMS.length + 1);
+  } catch (e) {
+    console.error(e);
+    msg.style.color = 'var(--red)';
+    msg.textContent = 'تعذر الحفظ: ' + (e.code === 'permission-denied' ? 'قواعد Firestore لا تسمح بالكتابة في watch_rooms. أضف القاعدة الخاصة بها في Firebase.' : e.message);
+  } finally { $('btnSave').disabled = false; }
+});
+
+await loadRooms();
+resetForm();
+</script>
+</body>
+</html>
