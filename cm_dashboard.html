@@ -409,7 +409,7 @@ function renderMonthCompare(data) {
   // lowerIsBetter: انخفاض القيمة تحسّن (للأيام وعدد الأعطال)
   const delta = (c, p, unit, lowerIsBetter) => {
     if (c == null || p == null) return '';
-    if (Math.abs(c - p) < 0.05) return '<span>= مثل ' + prevName + '</span>';
+    if (Math.abs(c - p) < 0.05 || (unit === '%' && p && Math.round(Math.abs(c - p) / p * 100) === 0)) return '<span>= مثل نفس الفترة من ' + prevName + '</span>';
     const up = c > p;
     const cls = up ? (lowerIsBetter ? 'up-bad' : 'up-good') : (lowerIsBetter ? 'down-good' : 'down-bad');
     const txt = unit === '%' ? Math.abs(Math.round((c - p) / p * 100)) + '%' : Math.abs(c - p).toFixed(1) + ' ' + unit;
