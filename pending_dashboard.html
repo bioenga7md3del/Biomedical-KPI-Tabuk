@@ -144,6 +144,13 @@ th.nosort { cursor: default; }
 
 .btn-timeline { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; padding: 7px 13px; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: 'Tajawal'; transition: .2s; font-size: .8rem; }
 .btn-timeline:hover { background: #2563eb; color: #fff; }
+.admin-note { background: #f5f3ff; border: 1px solid #ddd6fe; color: #5b21b6; border-radius: 7px; padding: 5px 8px; font-size: .78rem; font-weight: 700; margin-bottom: 6px; line-height: 1.45; max-width: 320px; }
+.admin-note small { display: block; color: #7c3aed; font-weight: 600; opacity: .8; }
+.btn-note { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; padding: 7px 13px; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: 'Tajawal'; font-size: .8rem; margin-top: 4px; }
+.btn-note:hover { background: #ede9fe; }
+#noteModal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.6); z-index: 10001; align-items: center; justify-content: center; }
+#noteModal .note-card { background: #fff; border-radius: 14px; padding: 20px; width: min(520px, 92vw); position: relative; }
+#noteModal textarea { width: 100%; min-height: 120px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 9px; font-family: 'Tajawal'; font-size: .95rem; }
 .btn-hide { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 7px 13px; border-radius: 6px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: 'Tajawal'; transition: .2s; font-size: .8rem; margin-top: 4px; }
 .btn-hide:hover { background: #e2e8f0; }
 .btn-hide.is-hidden { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
@@ -345,6 +352,20 @@ th { background: #eee !important; position: static; }
 
 </div>
 
+<div id="noteModal">
+<div class="note-card">
+<i class="fas fa-times close-modal" onclick="closeNote()"></i>
+<h3 style="margin:0 0 6px; color:#5b21b6;"><i class="fas fa-user-shield"></i> ملاحظة الإدارة على الأمر <span id="noteWo"></span></h3>
+<div id="noteMeta" style="font-size:.85rem; color:#64748b; margin-bottom:10px;"></div>
+<textarea id="noteText" placeholder="اكتب الملاحظة أو التوجيه... تظهر لمدير الموقع في صفحته، وتُرفع تعليقاً على الأمر في I-Assets مع المزامنة."></textarea>
+<div style="display:flex; gap:8px; margin-top:12px; align-items:center; flex-wrap:wrap;">
+<button class="btn-action btn-primary" id="btnSaveNote"><i class="fas fa-save"></i> حفظ الملاحظة</button>
+<button class="btn-action" onclick="closeNote()">إلغاء</button>
+<span id="noteMsg" style="font-weight:700; font-size:.85rem;"></span>
+</div>
+</div>
+</div>
+
 <div id="timelineModal">
 <div class="timeline-card">
 <i class="fas fa-times close-modal" onclick="closeTimeline()"></i>
@@ -369,7 +390,7 @@ th { background: #eee !important; position: static; }
 
 <script type="module">
 import { requireRole, logout, db, esc } from "./firebase-init.js";
-import { collection, getDocs, query, where, orderBy, limit as fbLimit, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { collection, getDocs, query, where, orderBy, limit as fbLimit, doc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 // الدخول: الأدمن (يشوف كل المواقع)، أو حساب "مُشاهد" موافَق عليه (يشوف بس المواقع المحددة له)
 const { profile: PROFILE } = await requireRole(['admin', 'viewer']);
@@ -409,6 +430,12 @@ if (!lastI) return;
 r.hasUpdate = true;
 const tI = iaTs(lastI), tM = r.lastComment && r.lastComment.ts ? r.lastComment.ts : null;
 if (!r.lastComment || (tI && tM && tI > tM)) r.lastComment = { text: 'I-Assets · ' + (lastI.by || '') + ': ' + lastI.text, ts: tI, fromIassets: true };
+}
+// ملاحظات الإدارة: تُحفظ في comments بعلامة role: 'admin'، ولا تُحسب إفادة من الموقع
+function adminNoteHtml(r) {
+const n = (r.adminNotes || [])[ (r.adminNotes || []).length - 1 ];
+if (!n) return '';
+return '<div class="admin-note"><i class="fas fa-user-shield"></i> <b>الإدارة:</b> ' + esc(n.text) + '<small>' + esc(fmtTs(n)) + '</small></div>';
 }
 function latestInfo(comments) {
 let bk = null, us = null, eta = null, wr = null;
@@ -504,8 +531,10 @@ r.agingDays = calculateDays(r.failDate || r.startDate || r.createdAt);
 if (r.agingDays < 2) return;
 r.ageCat = r.agingDays < 5 ? 'green' : (r.agingDays <= 30 ? 'yellow' : 'red');
 r.comments = Array.isArray(r.comments) ? r.comments : [];
-r.hasUpdate = r.comments.length > 0;
-r.lastComment = r.hasUpdate ? r.comments[r.comments.length - 1] : null;
+const siteComments = r.comments.filter(c => c && c.role !== 'admin');
+r.adminNotes = r.comments.filter(c => c && c.role === 'admin');
+r.hasUpdate = siteComments.length > 0;
+r.lastComment = r.hasUpdate ? siteComments[siteComments.length - 1] : null;
 applyIassets(r);
 r.lastUpdate = r.lastComment ? String(r.lastComment.text || '') : '';
 Object.assign(r, latestInfo(r.comments));
@@ -658,13 +687,16 @@ tr.innerHTML =
 '<td class="col-device" title="' + esc(device) + '">' + esc(shortDev) + '</td>' +
 '<td class="col-tech">' + esc(row.tech || '-') + '</td>' +
 '<td class="col-info">' + infoCell(row) + '</td>' +
-'<td class="col-update">' + (row.lastComment
-? '<span class="update-text">' + esc(row.lastComment.text) + '</span><span class="update-date"><i class="far fa-clock"></i> ' + esc(fmtTs(row.lastComment)) + (row.comments.length > 1 ? ' · ' + row.comments.length + ' ردود' : '') + (row.lastComment.imgs && row.lastComment.imgs.length ? ' · 📎 ' + row.lastComment.imgs.length : '') + '</span>'
+'<td class="col-update">' + adminNoteHtml(row) + (row.lastComment
+? '<span class="update-text">' + esc(row.lastComment.text) + '</span><span class="update-date"><i class="far fa-clock"></i> ' + esc(fmtTs(row.lastComment)) + (row.comments.length - row.adminNotes.length > 1 ? ' · ' + (row.comments.length - row.adminNotes.length) + ' ردود' : '') + (row.lastComment.imgs && row.lastComment.imgs.length ? ' · 📎 ' + row.lastComment.imgs.length : '') + '</span>'
 : '<span class="no-update"><i class="fas fa-exclamation-triangle"></i> بانتظار الإفادة</span>') + '</td>' +
 '<td class="header-actions-col"><button class="btn-timeline"><i class="fas fa-route"></i> المسار</button>' +
+(PROFILE.role === 'admin' ? '<br><button class="btn-note"><i class="fas fa-comment-medical"></i> ملاحظة</button>' : '') +
 (PROFILE.role === 'admin' ? '<br><button class="btn-hide' + (row.hiddenFromViewer ? ' is-hidden' : '') + '"><i class="fas ' + (row.hiddenFromViewer ? 'fa-eye' : 'fa-eye-slash') + '"></i> ' + (row.hiddenFromViewer ? 'إظهار للعرض' : 'إخفاء عن العرض') + '</button>' : '') +
 '</td>';
 tr.querySelector('.btn-timeline').addEventListener('click', () => window.showTimeline(row.id));
+const noteBtn = tr.querySelector('.btn-note');
+if (noteBtn) noteBtn.addEventListener('click', () => window.openNote(row));
 const hideBtn = tr.querySelector('.btn-hide');
 if (hideBtn) hideBtn.addEventListener('click', () => window.toggleHideFromViewer(row._docId, !row.hiddenFromViewer));
 tbody.appendChild(tr);
@@ -779,7 +811,7 @@ $('tl-meta').innerHTML =
 const body = $('tl-body');
 body.innerHTML = '';
 const nodes = [{ label: 'فتح البلاغ وتسجيله', date: order.failDate || order.startDate || order.createdAt || 'تاريخ غير محدد', text: 'تم تسجيل العطل وإسناده للعمل والمتابعة الفنية.', icon: 'fa-file-medical', color: '#8b5cf6' }];
-order.comments.forEach(c => nodes.push({ _t: c.ts || '', label: 'تحديث من الموقع', date: fmtTs(c), text: c.text, icon: 'fa-user-edit', color: '#f59e0b', extra: ((c.backup || c.usage || c.eta || c.warranty) ? '<div style="margin-top:8px">' + infoCell(c) + '</div>' : '') + imgsHtml(c) }));
+order.comments.forEach(c => nodes.push({ _t: c.ts || '', label: c.role === 'admin' ? 'ملاحظة الإدارة' + (c.author ? ' — ' + c.author : '') : 'تحديث من الموقع', date: fmtTs(c), text: c.text, icon: c.role === 'admin' ? 'fa-user-shield' : 'fa-user-edit', color: c.role === 'admin' ? '#7c3aed' : '#f59e0b', extra: ((c.backup || c.usage || c.eta || c.warranty) ? '<div style="margin-top:8px">' + infoCell(c) + '</div>' : '') + imgsHtml(c) }));
 (order.iaComments || []).forEach(c => nodes.push({ _t: iaTs(c) || '', label: 'تعليق في I-Assets' + (c.by ? ' — ' + c.by : ''), date: c.at || '-', text: c.text, icon: 'fa-comment-dots', color: '#0284c7' }));
 // ترتيب التحديثات زمنياً بعد عقدة فتح البلاغ (ما ليس له وقت يبقى في مكانه)
 const head = nodes.shift();
@@ -795,6 +827,37 @@ body.insertAdjacentHTML('beforeend',
 $('timelineModal').style.display = 'flex';
 };
 window.closeTimeline = () => { $('timelineModal').style.display = 'none'; };
+
+// ===== ملاحظة الإدارة (للأدمن فقط) =====
+let NOTE_ROW = null;
+window.openNote = (row) => {
+NOTE_ROW = row;
+$('noteWo').textContent = row.id;
+$('noteMeta').textContent = [row.site, row.dept, row.device].filter(Boolean).join(' · ');
+$('noteText').value = '';
+$('noteMsg').textContent = '';
+$('noteModal').style.display = 'flex';
+$('noteText').focus();
+};
+window.closeNote = () => { $('noteModal').style.display = 'none'; NOTE_ROW = null; };
+$('noteModal').addEventListener('click', e => { if (e.target.id === 'noteModal') window.closeNote(); });
+$('btnSaveNote').addEventListener('click', async () => {
+const text = $('noteText').value.trim();
+if (!text || !NOTE_ROW) { $('noteMsg').style.color = 'var(--red)'; $('noteMsg').textContent = 'اكتب نص الملاحظة.'; return; }
+const btn = $('btnSaveNote');
+btn.disabled = true;
+try {
+const note = { text: text, ts: new Date().toISOString(), date: new Date().toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }), author: PROFILE.email, role: 'admin' };
+// arrayUnion يضيف الملاحظة دون أن يمس إفادات الموقع حتى لو كُتبت في نفس اللحظة
+await updateDoc(doc(db, 'pending_orders', NOTE_ROW._docId), { comments: arrayUnion(note) });
+window.closeNote();
+await loadData();
+} catch (e) {
+console.error(e);
+$('noteMsg').style.color = 'var(--red)';
+$('noteMsg').textContent = 'تعذر الحفظ: ' + (e.message || e);
+} finally { btn.disabled = false; }
+});
 $('timelineModal').addEventListener('click', e => { if (e.target.id === 'timelineModal') window.closeTimeline(); });
 
 // ===== إخفاء/إظهار أمر عمل عن حسابات العرض (Viewer) - للأدمن فقط =====

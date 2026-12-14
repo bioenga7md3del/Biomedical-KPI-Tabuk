@@ -131,6 +131,9 @@ tbody tr:hover { background: #f0f9ff; }
 .img-prev img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
 .img-prev button { position: absolute; top: -6px; left: -6px; width: 20px; height: 20px; border-radius: 50%; border: none; background: #dc2626; color: #fff; cursor: pointer; font-size: .8rem; line-height: 1; }
 .history-box { background: #f8fafc; padding: 12px; border-radius: 10px; max-height: 300px; overflow-y: auto; margin-bottom: 18px; border: 1px solid #cbd5e1; }
+.admin-note { background: #f5f3ff; border: 1px solid #ddd6fe; color: #5b21b6; border-radius: 7px; padding: 5px 8px; font-size: .78rem; font-weight: 700; margin-bottom: 6px; line-height: 1.45; max-width: 320px; }
+.admin-note small { display: block; color: #7c3aed; font-weight: 600; opacity: .8; }
+.comment-item.admin { background: #f5f3ff; border-color: #ddd6fe; }
 .comment-item { margin-bottom: 10px; padding: 10px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
 .comment-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .comment-date { color: var(--muted); font-size: .8rem; font-weight: 700; }
@@ -469,6 +472,12 @@ r.hasUpdate = true;
 const tI = iaTs(lastI), tM = r.lastComment && r.lastComment.ts ? r.lastComment.ts : null;
 if (!r.lastComment || (tI && tM && tI > tM)) r.lastComment = { text: 'I-Assets · ' + (lastI.by || '') + ': ' + lastI.text, ts: tI, fromIassets: true };
 }
+// ملاحظات الإدارة: تُحفظ في comments بعلامة role: 'admin'، ولا تُحسب إفادة من الموقع
+function adminNoteHtml(r) {
+const n = (r.adminNotes || [])[ (r.adminNotes || []).length - 1 ];
+if (!n) return '';
+return '<div class="admin-note"><i class="fas fa-user-shield"></i> <b>الإدارة:</b> ' + esc(n.text) + '<small>' + esc(fmtTs(n)) + '</small></div>';
+}
 function latestInfo(comments) {
 let bk = null, us = null, eta = null, wr = null;
 comments.forEach(c => { if (c.backup) bk = c.backup; if (c.usage) us = c.usage; if (c.eta) eta = c.eta; if (c.warranty) wr = c.warranty; });
@@ -588,8 +597,10 @@ r.agingDays = calculateDays(r.failDate || r.startDate || r.createdAt);
 if (r.status === 'Assigned' && r.agingDays < 1) return;
 r.ageCat = r.agingDays < 5 ? 'green' : (r.agingDays <= 30 ? 'yellow' : 'red');
 r.comments = Array.isArray(r.comments) ? r.comments : [];
-r.hasUpdate = r.comments.length > 0;
-r.lastComment = r.hasUpdate ? r.comments[r.comments.length - 1] : null;
+const siteComments = r.comments.filter(c => c && c.role !== 'admin');
+r.adminNotes = r.comments.filter(c => c && c.role === 'admin');
+r.hasUpdate = siteComments.length > 0;
+r.lastComment = r.hasUpdate ? siteComments[siteComments.length - 1] : null;
 applyIassets(r);
 r.lastUpdate = r.lastComment ? String(r.lastComment.text || '') : '';
 Object.assign(r, latestInfo(r.comments));
@@ -690,7 +701,7 @@ tr.innerHTML =
 '<td>' + esc(r.tech || '-') + '</td>' +
 '<td>' + infoCell(r) + '</td>' +
 '<td>' + (r.hasUpdate ? '<span class="badge badge-done"><i class="fas fa-check"></i> تم تقديم إفادة</span>' : '<span class="badge badge-warn"><i class="fas fa-exclamation-triangle"></i> بانتظار الإفادة</span>') + '</td>' +
-'<td>' + (r.lastComment ? '<span class="last-text">' + esc(r.lastComment.text) + '</span><span class="last-date"><i class="far fa-clock"></i> ' + esc(fmtTs(r.lastComment)) + (r.comments.length > 1 ? ' · ' + r.comments.length + ' ردود' : '') + (r.lastComment.imgs && r.lastComment.imgs.length ? ' · <i class="fas fa-paperclip"></i> ' + r.lastComment.imgs.length : '') + '</span>' : '<span style="color:var(--red); font-weight:800; font-size:.8rem;">لا يوجد أي تبرير مرفوع</span>') + '</td>' +
+'<td>' + adminNoteHtml(r) + (r.lastComment ? '<span class="last-text">' + esc(r.lastComment.text) + '</span><span class="last-date"><i class="far fa-clock"></i> ' + esc(fmtTs(r.lastComment)) + (r.comments.length > 1 ? ' · ' + r.comments.length + ' ردود' : '') + (r.lastComment.imgs && r.lastComment.imgs.length ? ' · <i class="fas fa-paperclip"></i> ' + r.lastComment.imgs.length : '') + '</span>' : '<span style="color:var(--red); font-weight:800; font-size:.8rem;">لا يوجد أي تبرير مرفوع</span>') + '</td>' +
 '<td><button class="btn-actions-toggle" type="button"><i class="fas fa-ellipsis-vertical"></i> إجراءات <i class="fas fa-chevron-down" style="font-size:.7em"></i></button></td>';
 Array.from(tr.children).forEach((td, i) => { if (COLS[i]) td.setAttribute('data-label', COLS[i].label); });
 tr.querySelector('.btn-actions-toggle').addEventListener('click', (e) => { e.stopPropagation(); window.toggleActionsMenu(e.currentTarget, r.id, false); });
@@ -765,6 +776,13 @@ box.innerHTML = '';
 if (order.comments && order.comments.length > 0) {
 order.comments.map((c, i) => [c, i]).reverse().forEach(([c, index]) => {
 const item = document.createElement('div');
+if (c.role === 'admin') {
+// ملاحظة من الإدارة: للاطلاع فقط، لا تعديل ولا حذف من صفحة الموقع
+item.className = 'comment-item admin';
+item.innerHTML = '<div class="comment-meta"><span class="comment-date" style="color:#6d28d9"><i class="fas fa-user-shield"></i> ملاحظة الإدارة · ' + esc(fmtTs(c)) + '</span></div><div class="comment-text">' + esc(c.text) + '</div>';
+box.appendChild(item);
+return;
+}
 item.className = 'comment-item';
 item.innerHTML = '<div class="comment-meta"><span class="comment-date"><i class="fas fa-clock"></i> ' + esc(fmtTs(c)) + (c.author ? ' · ' + esc(c.author) : '') + '</span>' +
 '<div class="comment-actions"><button class="btn-inline-act btn-inline-edit" title="تعديل هذا النص"><i class="fas fa-edit"></i></button>' +
