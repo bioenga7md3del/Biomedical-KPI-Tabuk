@@ -292,8 +292,8 @@ return null;
 
 function getCategory(row) {
 const sl = row.rawStatus.toLowerCase();
-// أي حالة غير Active أو Assigned تُعتبر مغلقة (منجزة) - بغض النظر عن تاريخ الاستحقاق
-if (sl !== 'active' && sl !== 'assigned') return 'done';
+// المنجز = Signed Off فقط (نفس تعريف الصفحة الرئيسية) — Pending for Approval و Approved لا تُحسب منجزة بعد
+if (sl === 'signed off') return 'done';
 if (!row.dStart) return 'delayed';
 const diffDays = Math.ceil((Date.now() - row.dStart.getTime()) / DAY);
 if (diffDays < 0) return 'progress';
@@ -375,7 +375,7 @@ const lag = lags.length ? lags.reduce((a, b) => a + b, 0) / lags.length : null;
 
 $('kpi-total').textContent = total;
 $('kpi-done').textContent = done.length;
-$('kpi-done-sub').textContent = 'مغلقة (غير Active/Assigned)';
+$('kpi-done-sub').textContent = 'موقّعة نهائياً (Signed Off)';
 $('kpi-rate').textContent = rate + '%';
 const ok = rate >= TARGET;
 const col = ok ? '#16a34a' : (rate >= 70 ? '#d99e04' : '#dc2626');
