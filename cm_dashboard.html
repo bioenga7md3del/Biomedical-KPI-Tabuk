@@ -247,41 +247,59 @@ const charts = {};
 const $ = id => document.getElementById(id);
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 const DAY = 86400000;
+// قراءة مستند مع إعادة المحاولة: اتصال Firestore (Long-Polling) ينقطع أحياناً مع الأجزاء الكبيرة
+async function getDocR(ref, tries = 4) {
+  for (let i = 0; i < tries; i++) {
+    try { return await getDoc(ref); }
+    catch (e) {
+      if (i === tries - 1) throw e;
+      await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+}
+// تحميل صفوف CM من الكاش إن كان مطابقاً لآخر مزامنة، وإلا من القاعدة جزءاً جزءاً (مشترك مع الصفحة الرئيسية)
+async function loadCmRows(meta) {
+  const CACHE_KEY = 'cmCacheV2';
+  const n = meta.totalChunks || 0;
+  const STAMP = meta.updatedAt && meta.updatedAt.toMillis ? meta.updatedAt.toMillis() : String(meta.updatedAt || '');
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { cached = null; }
+  if (cached && cached.stamp === STAMP && cached.totalChunks === n && Array.isArray(cached.rows)) return { rows: cached.rows, stale: false };
+  try {
+    const rows = [];
+    for (let i = 0; i < n; i++) {
+      const cs = await getDocR(doc(db, 'maintenance_data', 'cm_' + i));
+      if (cs.exists()) (cs.data().rows || []).forEach(o => rows.push(o));
+    }
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ stamp: STAMP, totalChunks: n, rows })); } catch (e) {}
+    return { rows, stale: false };
+  } catch (e) {
+    // تعذر التحديث: نعرض آخر نسخة محفوظة بدل صفحة فارغة
+    if (cached && Array.isArray(cached.rows) && cached.rows.length) { console.warn(e); return { rows: cached.rows, stale: true }; }
+    throw e;
+  }
+}
 
 window.addEventListener('DOMContentLoaded', async () => {
 const badge = $('statusBadge');
 try {
 RAW_DATA = [];
-const metaSnap = await getDoc(doc(db, 'maintenance_data', 'cm_meta'));
+const metaSnap = await getDocR(doc(db, 'maintenance_data', 'cm_meta'));
+let STALE = false;
 if (metaSnap.exists()) {
 const meta = metaSnap.data();
-const n = meta.totalChunks || 0;
-const CACHE_KEY = 'cmCacheV2';
 try { localStorage.removeItem('cmCacheV1'); } catch (e) {}
-const STAMP = meta.updatedAt && meta.updatedAt.toMillis ? meta.updatedAt.toMillis() : String(meta.updatedAt || '');
 const syncTxt = fmtSync(meta.updatedAt); if (syncTxt) $('lastSyncLabel').textContent = syncTxt;
-let rawRows = null;
-try {
-const cachedRaw = localStorage.getItem(CACHE_KEY);
-if (cachedRaw) {
-const cached = JSON.parse(cachedRaw);
-if (cached && cached.stamp === STAMP && cached.totalChunks === n && Array.isArray(cached.rows)) {
-rawRows = cached.rows;
-}
-}
-} catch (e) { rawRows = null; }
-if (!rawRows) {
-const chunkSnaps = await Promise.all(Array.from({ length: n }, (_, i) => getDoc(doc(db, 'maintenance_data', 'cm_' + i))));
-rawRows = [];
-chunkSnaps.forEach(cs => { if (cs.exists()) (cs.data().rows || []).forEach(o => rawRows.push(o)); });
-try { localStorage.setItem(CACHE_KEY, JSON.stringify({ stamp: STAMP, totalChunks: n, rows: rawRows })); } catch (e) {}
-}
+const loaded = await loadCmRows(meta);
+STALE = loaded.stale;
+const rawRows = loaded.rows;
 rawRows.forEach(o => RAW_DATA.push(buildCmRow(o)));
 }
 if (RAW_DATA.length === 0) {
 badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-times"></i> لا توجد بيانات';
 } else {
-badge.className = 'status-badge st-success'; badge.innerHTML = '<i class="fas fa-check"></i> متصل (' + RAW_DATA.length + ' بلاغ)';
+if (STALE) { badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> نسخة محفوظة (' + RAW_DATA.length + ' بلاغ) - تعذر التحديث'; }
+else { badge.className = 'status-badge st-success'; badge.innerHTML = '<i class="fas fa-check"></i> متصل (' + RAW_DATA.length + ' بلاغ)'; }
 $('emptyState').style.display = 'none';
 $('dashboard').style.display = 'block';
 setReportLabel();
@@ -290,7 +308,7 @@ updateDashboard();
 }
 } catch (e) {
 console.error(e);
-badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> خطأ في الاتصال بالملف';
+badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال، <a href="javascript:location.reload()" style="color:inherit;text-decoration:underline">أعد المحاولة</a>';
 }
 });
 

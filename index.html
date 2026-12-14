@@ -340,6 +340,28 @@ await new Promise(function (r) { setTimeout(r, delayMs * (i + 1)); });
 }
 }
 
+// تحميل صفوف CM من نفس كاش لوحة CM (cmCacheV2) إن كان مطابقاً لآخر مزامنة، وإلا جزءاً جزءاً
+async function loadCmRowsCached(meta) {
+const CACHE_KEY = 'cmCacheV2';
+const n = meta.totalChunks || 0;
+const STAMP = meta.updatedAt && meta.updatedAt.toMillis ? meta.updatedAt.toMillis() : String(meta.updatedAt || '');
+let cached = null;
+try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { cached = null; }
+if (cached && cached.stamp === STAMP && cached.totalChunks === n && Array.isArray(cached.rows)) return cached.rows;
+try {
+const rows = [];
+for (let i = 0; i < n; i++) {
+const cs = await getDocR(doc(db, 'maintenance_data', 'cm_' + i), 4);
+if (cs.exists()) (cs.data().rows || []).forEach(o => rows.push(o));
+}
+try { localStorage.setItem(CACHE_KEY, JSON.stringify({ stamp: STAMP, totalChunks: n, rows })); } catch (e) {}
+return rows;
+} catch (e) {
+if (cached && Array.isArray(cached.rows) && cached.rows.length) { console.warn(e); return cached.rows; }
+throw e;
+}
+}
+
 let __loadRetryCount = 0;
 async function loadDashboardData() {
 const badge = $('statusBadge');
@@ -349,9 +371,7 @@ const [cmMetaSnap, ppmMetaSnap] = await Promise.all([getDocR(doc(db, 'maintenanc
 if (cmMetaSnap.exists()) {
 const cmSyncTxt = fmtSync(cmMetaSnap.data().updatedAt);
 if (cmSyncTxt) document.querySelectorAll('.cm-sync-label').forEach(el => { el.textContent = cmSyncTxt; });
-const n = cmMetaSnap.data().totalChunks || 0;
-const snaps = await Promise.all(Array.from({ length: n }, (_, i) => getDocR(doc(db, 'maintenance_data', 'cm_' + i))));
-snaps.forEach(cs => { if (cs.exists()) (cs.data().rows || []).forEach(o => rows.push(buildCmExecRow(o))); });
+(await loadCmRowsCached(cmMetaSnap.data())).forEach(o => rows.push(buildCmExecRow(o)));
 }
 if (ppmMetaSnap.exists()) {
 const n = ppmMetaSnap.data().totalChunks || 0;
