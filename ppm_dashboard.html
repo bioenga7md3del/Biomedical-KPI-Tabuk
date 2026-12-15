@@ -3,572 +3,412 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>مؤشرات الصيانة الوقائية (PPM) - تجمع تبوك</title>
-
+<title>مؤشرات الصيانة الوقائية (PPM)</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-
+<link href="theme.css" rel="stylesheet">
 <style>
-:root {
---primary: #1e3a8a; --primary-2: #2563eb; --bg: #eef2f7; --surface: #fff; --text: #0f172a;
---muted: #64748b; --line: #e2e8f0; --green: #16a34a; --yellow: #d99e04; --red: #dc2626;
---purple: #7c3aed; --orange: #ea580c; --cyan: #0891b2;
-}
-* { box-sizing: border-box; outline: none; text-decoration: none; }
-body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 60px; }
-
-.header { background: var(--surface); padding: .8rem 2rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 12px rgba(15,23,42,.05); gap: 12px; flex-wrap: wrap; }
-.logo-img { height: 58px; object-fit: contain; }
-.header-titles { display: flex; align-items: center; gap: 14px; }
-.header-titles h1 { margin: 0; font-size: 1.3rem; color: var(--primary); font-weight: 800; }
-.header-titles p { margin: 2px 0 0; font-size: .95rem; color: var(--green); font-weight: 700; }
-.header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.update-freq { margin: 2px 0 0; font-size: .78rem; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 5px; }
-.btn-action { background: #f1f5f9; color: var(--text); border: 1px solid #cbd5e1; padding: 9px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-family: 'Tajawal'; transition: .2s; font-size: .88rem; }
-.btn-action:hover { background: #e2e8f0; transform: translateY(-1px); }
-.btn-primary { background: var(--green); color: #fff; border: none; }
-.btn-primary:hover { background: #15803d; box-shadow: 0 4px 12px rgba(22,163,74,.3); }
-.status-badge { padding: 6px 12px; border-radius: 99px; font-size: .85rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-.st-loading { background: #e0f2fe; color: #0284c7; }
-.st-success { background: #dcfce7; color: #16a34a; }
-.st-error { background: #fee2e2; color: #dc2626; }
-
-.container { max-width: 1600px; margin: 1.5rem auto; padding: 0 1.5rem; }
-
-.hero { background: linear-gradient(120deg, #064e3b 0%, #15803d 45%, #0284c7 100%); color: #fff; border-radius: 18px; padding: 1.6rem 2rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(6,78,59,.25); margin-bottom: 1.25rem; position: relative; overflow: hidden; }
-.hero::after { content: ''; position: absolute; left: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.07); }
-.hero h2 { margin: 0 0 6px; font-size: 1.5rem; font-weight: 800; }
-.hero p { margin: 0; opacity: .9; font-size: .95rem; }
-.hero-stats { display: flex; gap: 2rem; flex-wrap: wrap; position: relative; z-index: 1; }
-.hero-stat { text-align: center; }
-.hero-stat b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.1; }
-.hero-stat span { font-size: .82rem; opacity: .9; font-weight: 700; }
-
-.grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
-.kpi-card { background: var(--surface); padding: 1.1rem 1.3rem; border-radius: 14px; box-shadow: 0 2px 8px rgba(15,23,42,.05); border: 1px solid var(--line); display: flex; align-items: center; gap: 14px; transition: .2s; }
-.kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(15,23,42,.09); }
-.kpi-card.click { cursor: pointer; }
-.kpi-ico { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
-.kpi-label { font-size: .85rem; color: var(--muted); font-weight: 700; }
-.kpi-val { font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
-.kpi-sub { font-size: .75rem; color: var(--muted); font-weight: 600; }
-
-.filters { background: var(--surface); border-radius: 14px; border: 1px solid var(--line); padding: 1.1rem 1.3rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
-.filters-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-.filters-head h3 { margin: 0; font-size: 1rem; color: var(--primary); }
-.filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-.fg { display: flex; flex-direction: column; gap: 5px; }
-.fg label { font-weight: 700; color: #475569; font-size: .8rem; }
-.fg select, .fg input { padding: .6rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Tajawal'; font-size: .92rem; background: #f8fafc; color: var(--text); font-weight: 600; width: 100%; }
-.fg select:focus, .fg input:focus { border-color: var(--primary-2); background: #fff; }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.chip { border: 1px solid #cbd5e1; background: #fff; color: #334155; padding: 6px 14px; border-radius: 999px; font-family: 'Tajawal'; font-weight: 700; font-size: .82rem; cursor: pointer; transition: .15s; }
-.chip:hover { border-color: var(--primary-2); color: var(--primary-2); }
-.chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
-.active-filters { margin-top: 10px; font-size: .82rem; color: var(--muted); font-weight: 700; }
-
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-.chart-card { background: var(--surface); border-radius: 14px; border: 1px solid var(--line); padding: 1.1rem 1.2rem; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
-.chart-card.wide { grid-column: 1 / -1; }
-.chart-card h4 { margin: 0 0 10px; font-size: .95rem; color: #334155; display: flex; align-items: center; gap: 8px; }
-.chart-box { position: relative; height: 270px; }
-
-.panel { background: var(--surface); border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 4px 20px rgba(15,23,42,.04); margin-bottom: 1.75rem; overflow: hidden; }
-.panel-head { padding: 1rem 1.3rem; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
-.panel-title { display: flex; align-items: center; gap: 12px; }
-.panel-title .pi { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: #fff; }
-.panel-title h3 { margin: 0; font-size: 1.15rem; font-weight: 800; }
-.panel-title small { color: var(--muted); font-weight: 600; font-size: .8rem; }
-.count-pill { background: #eff6ff; color: var(--primary-2); font-weight: 800; padding: 3px 12px; border-radius: 999px; font-size: .85rem; margin-right: 6px; }
-.panel-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.table-search { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Tajawal'; width: 220px; font-size: .88rem; background: #f8fafc; }
-.table-search:focus { border-color: var(--primary-2); background: #fff; }
-.tp-red { border-top: 4px solid var(--red); } .tp-yellow { border-top: 4px solid #eab308; } .tp-blue { border-top: 4px solid var(--primary-2); } .tp-cyan { border-top: 4px solid var(--cyan); }
-
-.table-wrap { overflow-x: auto; max-height: 560px; overflow-y: auto; }
-table { width: 100%; border-collapse: collapse; text-align: right; }
-th { background: #f8fafc; color: #475569; padding: 13px 12px; border-bottom: 2px solid #cbd5e1; position: sticky; top: 0; z-index: 5; font-weight: 800; font-size: .82rem; white-space: nowrap; cursor: pointer; user-select: none; }
-th:hover { background: #eef2f7; }
-th .si { opacity: .35; margin-right: 4px; font-size: .7rem; }
-th.sorted .si { opacity: 1; color: var(--primary-2); }
-td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; font-size: .87rem; }
-tbody tr:hover { background: #f0f9ff; }
-.rowbar { box-shadow: inset -4px 0 0 var(--bar, transparent); }
-.empty { text-align: center; padding: 30px; color: var(--muted); font-weight: 700; }
-
-.badge { padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: .78rem; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.b-green { background: #dcfce7; color: #166534; } .b-yellow { background: #fef08a; color: #854d0e; } .b-red { background: #fee2e2; color: #991b1b; } .b-blue { background: #dbeafe; color: #1d4ed8; } .b-gray { background: #e2e8f0; color: #334155; }
-.pbar { position: relative; width: 110px; height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 8px; }
-.pbar i { position: absolute; right: 0; top: 0; bottom: 0; border-radius: 99px; }
-
-#emptyState { text-align: center; padding: 6rem 1rem; color: #94a3b8; }
-
-@media (max-width: 700px) { .header { padding: .7rem 1rem; } .container { padding: 0 .8rem; } .hero { padding: 1.2rem; } .charts { grid-template-columns: 1fr; } }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: .8rem; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.chip:hover { border-color: var(--brand-600); color: var(--brand-600); }
+.chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.kpi.click { cursor: pointer; transition: border-color .15s; }
+.kpi.click:hover { border-color: var(--k); }
+.due { display: inline-flex; padding: 2px 8px; border-radius: 6px; font-size: .76rem; font-weight: 800; white-space: nowrap; }
+.due-up { background: var(--info-bg); color: var(--info); }
+.due-warn { background: var(--warn-bg); color: var(--warn); }
+.due-bad { background: var(--bad-bg); color: var(--bad); }
+.st { display: inline-flex; padding: 2px 8px; border-radius: 6px; font-size: .74rem; font-weight: 700; background: var(--line-2); color: var(--ink-2); white-space: nowrap; }
+.tabs { display: flex; gap: 4px; padding: 12px 18px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tabs button { border: 0; background: transparent; padding: 9px 14px; font-weight: 800; font-size: .86rem; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; gap: 7px; align-items: center; }
+.tabs button.on { color: var(--brand); border-bottom-color: var(--brand); }
+.tabs .cnt { background: var(--line-2); color: var(--ink-2); padding: 1px 8px; border-radius: 99px; font-size: .74rem; }
+.tabs button.on .cnt { background: var(--brand-50); color: var(--brand); }
 </style>
 </head>
 <body>
 
-<header class="header">
-<div class="header-titles">
-<img src="TabukCluster.jpeg" alt="شعار التجمع" class="logo-img" onerror="this.style.display='none'"/>
-<div>
-<h1>مؤشرات الصيانة الوقائية (PPM)</h1>
-<p>متابعة الالتزام بخطة الصيانة المجدولة</p>
-<p class="update-freq"><i class="fas fa-rotate"></i> <span id="lastSyncLabel">البيانات تُحدَّث تلقائياً من I-Assets</span></p>
-</div>
-</div>
-<div class="header-actions">
-<div id="statusBadge" class="status-badge st-loading"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>
-<button class="btn-action" onclick="exportAll()"><i class="fas fa-file-excel" style="color:#16a34a"></i> تصدير Excel</button>
-<button class="btn-action btn-primary" onclick="openReport()"><i class="fas fa-print"></i> طباعة التقرير</button>
-<a href="index.html" class="btn-action"><i class="fas fa-home"></i> الرئيسية</a>
-</div>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html">
+      <img src="TabukCluster.jpeg" alt="شعار تجمع تبوك الصحي" onerror="this.style.display='none'"/>
+      <div class="brand-t"><b>الإدارة الهندسية - الأجهزة الطبية</b><span>تجمع تبوك الصحي</span></div>
+    </a>
+    <nav class="nav">
+      <a href="index.html"><i class="fas fa-gauge-high"></i> لوحة القيادة</a>
+      <a href="cm_dashboard.html"><i class="fas fa-screwdriver-wrench"></i> التصحيحية</a>
+      <a href="ppm_dashboard.html" class="on"><i class="fas fa-calendar-check"></i> الوقائية</a>
+      <a href="pending_dashboard.html"><i class="fas fa-list-check"></i> المعلقة</a>
+      <a href="rooms.html"><i class="fas fa-tv"></i> الغرف</a>
+    </nav>
+    <div class="top-actions">
+      <div id="statusBadge" class="pill pill-load"><i class="fas fa-circle-notch fa-spin"></i> جاري التحميل</div>
+    </div>
+  </div>
 </header>
 
-<div class="container">
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>الصيانة الوقائية</h1>
+      <p id="scopeLabel">الالتزام بخطة الصيانة المجدولة</p>
+      <span class="sync" style="margin-top:4px"><i class="fas fa-rotate"></i> <span id="syncLabel">تُحدَّث تلقائياً من I-Assets</span></span>
+    </div>
+    <div class="head-actions no-print">
+      <button class="btn" onclick="exportXlsx()"><i class="fas fa-file-excel" style="color:var(--good)"></i> تصدير Excel</button>
+      <button class="btn" onclick="openReport()"><i class="fas fa-file-lines"></i> تقرير للطباعة</button>
+    </div>
+  </div>
 
-<div id="emptyState">
-<i class="fas fa-server" style="font-size:4rem; margin-bottom:1rem; color:#cbd5e1"></i>
-<h3>جاري الاتصال بالبيانات...</h3>
-<p>جاري تحميل البيانات من قاعدة البيانات...</p>
-</div>
+  <div class="no-print" style="margin-bottom:16px">
+    <div class="filters">
+      <div class="field"><label><i class="fas fa-calendar"></i> حتى شهر</label><select id="fMonth"></select></div>
+      <div class="field"><label><i class="fas fa-hospital"></i> الموقع</label><select id="fSite"></select></div>
+      <div class="field"><label><i class="fas fa-building"></i> القسم</label><select id="fDept"></select></div>
+      <div class="field"><label><i class="fas fa-user-gear"></i> الفني</label><select id="fTech"></select></div>
+      <div class="field"><label><i class="fas fa-magnifying-glass"></i></label><input id="fSearch" placeholder="رقم أمر، جهاز، كونترول..."></div>
+      <button class="btn" onclick="resetFilters()"><i class="fas fa-eraser"></i> مسح</button>
+    </div>
+    <div class="chips">
+      <button class="chip" data-q="over30"><i class="fas fa-fire"></i> متأخر أكثر من 30 يوم</button>
+      <button class="chip" data-q="assigned"><i class="fas fa-user-clock"></i> لم يبدأ العمل (Assigned)</button>
+      <button class="chip" data-q="awaiting"><i class="fas fa-file-signature"></i> نُفذ وبانتظار الاعتماد</button>
+      <button class="chip" data-q="thismonth"><i class="fas fa-calendar-day"></i> مستحق في الشهر المختار</button>
+    </div>
+  </div>
 
-<div id="dashboard" style="display:none">
+  <div id="loading" class="loading"><i class="fas fa-circle-notch fa-spin"></i><div>جاري تحميل البيانات...</div></div>
 
-<div class="hero">
-<div>
-<h2><i class="fas fa-calendar-check"></i> الالتزام بخطة الصيانة الوقائية</h2>
-<p id="heroSub">-</p>
-</div>
-<div class="hero-stats">
-<div class="hero-stat"><b id="h-total">0</b><span>إجمالي المستحق</span></div>
-<div class="hero-stat"><b id="h-rate">0%</b><span>نسبة الالتزام</span></div>
-<div class="hero-stat"><b id="h-delayed">0</b><span>أوامر متأخرة</span></div>
-</div>
-</div>
+  <div id="dash" style="display:none">
+    <div class="grid g-4">
+      <div class="kpi" style="--k:var(--brand)"><div class="kpi-l"><i class="fas fa-clipboard-list"></i> أوامر مستحقة</div><div class="kpi-v" id="k-due">–</div><div class="kpi-s" id="k-due-s">&nbsp;</div></div>
+      <div class="kpi" id="kc-comp"><div class="kpi-l"><i class="fas fa-bullseye"></i> نسبة الالتزام</div><div class="kpi-v" id="k-comp">–</div><div class="kpi-bar"><i id="k-comp-b"></i><u id="k-comp-t"></u></div><div class="kpi-s" id="k-comp-s">&nbsp;</div></div>
+      <div class="kpi" id="kc-ontime"><div class="kpi-l"><i class="fas fa-clock"></i> منفذة في موعدها</div><div class="kpi-v" id="k-ontime">–</div><div class="kpi-bar"><i id="k-ontime-b"></i><u id="k-ontime-t"></u></div><div class="kpi-s">اعتُمدت خلال شهر استحقاقها · للأشهر المنتهية</div></div>
+      <div class="kpi" style="--k:var(--info)"><div class="kpi-l"><i class="fas fa-file-signature"></i> بانتظار الاعتماد</div><div class="kpi-v" id="k-await">–</div><div class="kpi-s" id="k-await-s">نُفذت ولم تُوقّع بعد · ترفع الالتزام لو اعتُمدت</div></div>
+      <div class="kpi click" style="--k:var(--bad)" onclick="showTab('late')"><div class="kpi-l"><i class="fas fa-triangle-exclamation"></i> متأخرة</div><div class="kpi-v" id="k-late">–</div><div class="kpi-s" id="k-late-s">اضغط لعرض القائمة</div></div>
+      <div class="kpi click" style="--k:var(--warn)" onclick="showTab('progress')"><div class="kpi-l"><i class="fas fa-hourglass-half"></i> تحت الإجراء وقادمة</div><div class="kpi-v" id="k-prog">–</div><div class="kpi-s">داخل مهلة 30 يوم من الاستحقاق</div></div>
+      <div class="kpi" style="--k:var(--cm)"><div class="kpi-l"><i class="fas fa-fire"></i> أقدم أمر متأخر</div><div class="kpi-v"><span id="k-oldest">–</span><small>يوم</small></div><div class="kpi-s">منذ تاريخ الاستحقاق</div></div>
+      <div class="kpi" style="--k:var(--brand)"><div class="kpi-l"><i class="fas fa-stopwatch"></i> زمن التنفيذ</div><div class="kpi-v"><span id="k-lag">–</span><small>يوم</small></div><div class="kpi-s">الوسيط من الاستحقاق حتى الاعتماد</div></div>
+    </div>
 
-<div class="grid-kpi">
-<div class="kpi-card"><div class="kpi-ico" style="background:#dbeafe;color:var(--primary-2)"><i class="fas fa-clipboard-list"></i></div><div><div class="kpi-label">الإجمالي المستحق</div><div class="kpi-val" id="kpi-total" style="color:var(--primary-2)">0</div><div class="kpi-sub">Total Scheduled</div></div></div>
-<div class="kpi-card"><div class="kpi-ico" style="background:#dcfce7;color:var(--green)"><i class="fas fa-circle-check"></i></div><div><div class="kpi-label">تم الإنجاز</div><div class="kpi-val" id="kpi-done" style="color:var(--green)">0</div><div class="kpi-sub" id="kpi-done-sub">Signed Off</div></div></div>
-<div class="kpi-card" id="kpiTarget"><div class="kpi-ico" id="kpiTargetIco" style="background:#dcfce7;color:var(--green)"><i class="fas fa-bullseye"></i></div><div><div class="kpi-label">نسبة الالتزام مقابل المستهدف</div><div class="kpi-val" id="kpi-rate" style="color:var(--green)">0%</div><div class="kpi-sub" id="kpi-gap">المستهدف 90%</div></div></div>
-<div class="kpi-card click" onclick="setCat('delayed')"><div class="kpi-ico" style="background:#fee2e2;color:var(--red)"><i class="fas fa-triangle-exclamation"></i></div><div><div class="kpi-label">متأخر / متجاوز</div><div class="kpi-val" id="kpi-delayed" style="color:var(--red)">0</div><div class="kpi-sub">انتهى استحقاقه ولم يُنجز (اضغط للفلترة)</div></div></div>
-<div class="kpi-card click" onclick="setCat('progress')"><div class="kpi-ico" style="background:#fef9c3;color:var(--yellow)"><i class="fas fa-hourglass-half"></i></div><div><div class="kpi-label">مجدول / تحت الإجراء</div><div class="kpi-val" id="kpi-prog" style="color:var(--yellow)">0</div><div class="kpi-sub">قادم أو جاري العمل (اضغط للفلترة)</div></div></div>
-<div class="kpi-card"><div class="kpi-ico" style="background:#ffedd5;color:var(--orange)"><i class="fas fa-fire"></i></div><div><div class="kpi-label">أقدم أمر متأخر</div><div class="kpi-val" id="kpi-oldest" style="color:var(--orange)">0</div><div class="kpi-sub">يوم منذ الاستحقاق</div></div></div>
-<div class="kpi-card"><div class="kpi-ico" style="background:#cffafe;color:var(--cyan)"><i class="fas fa-stopwatch"></i></div><div><div class="kpi-label">متوسط تأخر التنفيذ</div><div class="kpi-val" id="kpi-lag" style="color:var(--cyan)">-</div><div class="kpi-sub">أيام بين الاستحقاق والإقفال (للمنجز)</div></div></div>
-</div>
+    <div class="section"><h2><i class="fas fa-chart-column"></i> الاتجاه الشهري</h2><p>حسب شهر الاستحقاق</p></div>
+    <div class="card">
+      <div class="card-h"><div><h3>المستحق والمنجز ونسبة الالتزام</h3><small>الأعمدة: عدد الأوامر · الخطوط: الالتزام والتنفيذ في الموعد · المتقطع: المستهدف</small></div></div>
+      <div class="card-b"><div class="chart"><canvas id="chTrend"></canvas></div></div>
+    </div>
 
-<div class="filters">
-<div class="filters-head">
-<h3><i class="fas fa-filter"></i> الفلاتر والبحث</h3>
-<button class="btn-action" onclick="resetFilters()"><i class="fas fa-eraser"></i> مسح الفلاتر</button>
-</div>
-<div class="filter-grid">
-<div class="fg"><label><i class="fas fa-calendar"></i> شهر التقرير (حتى نهاية الشهر)</label><input type="month" id="monthFilter"></div>
-<div class="fg" style="grid-column: span 2; min-width:200px;"><label><i class="fas fa-magnifying-glass"></i> بحث (رقم أمر / جهاز / فني / موقع)</label><input type="search" id="fSearch" placeholder="اكتب للبحث..."></div>
-<div class="fg"><label><i class="fas fa-hospital"></i> الموقع</label><select id="fSite"><option value="All">كل المواقع</option></select></div>
-<div class="fg"><label><i class="fas fa-building"></i> القسم</label><select id="fDept"><option value="All">كل الأقسام</option></select></div>
-<div class="fg"><label><i class="fas fa-user-gear"></i> الفني</label><select id="fTech"><option value="All">كل الفنيين</option></select></div>
-<div class="fg"><label><i class="fas fa-flag"></i> حالة النظام</label><select id="fStatus"><option value="All">كل الحالات</option></select></div>
-<div class="fg"><label><i class="fas fa-list-check"></i> موقف الأمر</label><select id="fCat"><option value="All">الكل</option><option value="done">منجز</option><option value="progress">مجدول / تحت الإجراء</option><option value="delayed">متأخر</option></select></div>
-</div>
-<div class="chips">
-<button class="chip" data-quick="open"><i class="fas fa-folder-open"></i> غير المنجز فقط</button>
-<button class="chip" data-quick="over30"><i class="fas fa-fire"></i> متأخر أكثر من 30 يوم</button>
-<button class="chip" data-quick="unassigned"><i class="fas fa-user-slash"></i> لم يُستلم بعد (Assigned)</button>
-<button class="chip" data-quick="thismonth"><i class="fas fa-calendar-day"></i> مستحق هذا الشهر</button>
-</div>
-<div class="active-filters" id="activeFilters"></div>
-</div>
+    <div class="section"><h2><i class="fas fa-hospital"></i> المواقع والتأخير</h2></div>
+    <div class="grid g-2">
+      <div class="card">
+        <div class="card-h"><div><h3>الالتزام حسب الموقع</h3><small>الخط المتقطع = المستهدف</small></div></div>
+        <div class="card-b"><div class="chart"><canvas id="chSite"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>أعمار الأوامر المتأخرة</h3><small>أيام منذ تاريخ الاستحقاق</small></div></div>
+        <div class="card-b"><div class="chart"><canvas id="chAge"></canvas></div></div>
+      </div>
+      <div class="card span-all">
+        <div class="card-h"><div><h3>تقييم المواقع</h3><small>الألوان حسب المستهدف</small></div></div>
+        <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tSites"></div></div>
+      </div>
+    </div>
 
-<div class="charts">
-<div class="chart-card wide"><h4><i class="fas fa-chart-column" style="color:var(--primary-2)"></i> الأداء الشهري: المستحق مقابل المنجز ونسبة الالتزام</h4><div class="chart-box"><canvas id="chTrend"></canvas></div></div>
-<div class="chart-card"><h4><i class="fas fa-hospital" style="color:var(--green)"></i> نسبة الالتزام حسب الموقع (المستهدف 90%)</h4><div class="chart-box"><canvas id="chSite"></canvas></div></div>
-<div class="chart-card"><h4><i class="fas fa-chart-pie" style="color:var(--yellow)"></i> تصنيف حالات الأوامر</h4><div class="chart-box"><canvas id="chDonut"></canvas></div></div>
-<div class="chart-card"><h4><i class="fas fa-hourglass-end" style="color:var(--red)"></i> أعمار الأوامر المتأخرة</h4><div class="chart-box"><canvas id="chAge"></canvas></div></div>
-<div class="chart-card"><h4><i class="fas fa-user-gear" style="color:var(--cyan)"></i> عبء الفنيين (أعلى 10)</h4><div class="chart-box"><canvas id="chTech"></canvas></div></div>
-</div>
+    <div class="section"><h2><i class="fas fa-microscope"></i> أين تتأخر الخطة؟</h2><p>الأنواع والأقسام اللي فيها أكبر عدد أوامر متأخرة</p></div>
+    <div class="grid g-2">
+      <div class="card">
+        <div class="card-h">
+          <div><h3>حسب نوع الجهاز</h3><small>الأنواع اللي لها 5 أوامر مستحقة فأكثر</small></div>
+          <div class="tbl-tools no-print"><input class="search" id="qTypes" placeholder="ابحث بنوع الجهاز..." style="width:170px"></div>
+        </div>
+        <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tTypes" style="max-height:440px"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>حسب القسم</h3><small>الأقسام اللي لها 5 أوامر مستحقة فأكثر</small></div></div>
+        <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tDepts" style="max-height:440px"></div></div>
+      </div>
+    </div>
 
-<div class="panel tp-red">
-<div class="panel-head">
-<div class="panel-title"><div class="pi" style="background:var(--red)"><i class="fas fa-triangle-exclamation"></i></div><div><h3>الأوامر المتأخرة <span class="count-pill" id="c-delayed">0</span></h3><small>انتهى تاريخ استحقاقها ولم تُنجز (أو بدون تاريخ استحقاق)</small></div></div>
-<div class="panel-tools"><button class="btn-action" onclick="exportCat('delayed')"><i class="fas fa-file-excel" style="color:#16a34a"></i> Excel</button></div>
-</div>
-<div class="table-wrap"><table id="tDelayed"><thead></thead><tbody></tbody></table></div>
-</div>
+    <div class="section"><h2><i class="fas fa-user-gear"></i> الفنيين</h2></div>
+    <div class="card">
+      <div class="card-h">
+        <div><h3>عبء العمل والالتزام لكل فني</h3><small>الفنيين اللي عليهم 5 أوامر مستحقة فأكثر</small></div>
+        <div class="tbl-tools no-print"><input class="search" id="qTech" placeholder="ابحث باسم الفني..."></div>
+      </div>
+      <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tTech"></div></div>
+    </div>
 
-<div class="panel tp-yellow">
-<div class="panel-head">
-<div class="panel-title"><div class="pi" style="background:#eab308"><i class="fas fa-hourglass-half"></i></div><div><h3>مجدول / تحت الإجراء <span class="count-pill" id="c-prog">0</span></h3><small>استحقاقه قادم، أو مستلم ومرّ عليه أقل من 30 يوماً</small></div></div>
-<div class="panel-tools"><button class="btn-action" onclick="exportCat('progress')"><i class="fas fa-file-excel" style="color:#16a34a"></i> Excel</button></div>
-</div>
-<div class="table-wrap"><table id="tProg"><thead></thead><tbody></tbody></table></div>
-</div>
+    <div class="section" id="ordersSec"><h2><i class="fas fa-list"></i> الأوامر غير المنفذة</h2></div>
+    <div class="card">
+      <div class="tabs no-print" id="tabs">
+        <button data-t="late" class="on"><i class="fas fa-triangle-exclamation"></i> متأخرة <span class="cnt" id="c-late">0</span></button>
+        <button data-t="progress"><i class="fas fa-hourglass-half"></i> تحت الإجراء وقادمة <span class="cnt" id="c-progress">0</span></button>
+        <button data-t="awaiting"><i class="fas fa-file-signature"></i> بانتظار الاعتماد <span class="cnt" id="c-awaiting">0</span></button>
+      </div>
+      <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tOrders"></div></div>
+    </div>
 
-<div class="panel tp-blue">
-<div class="panel-head"><div class="panel-title"><div class="pi" style="background:var(--primary-2)"><i class="fas fa-hospital"></i></div><div><h3>تقييم المواقع <span class="count-pill" id="c-site">0</span></h3><small>Sites Performance</small></div></div></div>
-<div class="table-wrap"><table id="tSite"><thead></thead><tbody></tbody></table></div>
-</div>
-
-<div class="panel tp-cyan">
-<div class="panel-head">
-<div class="panel-title"><div class="pi" style="background:var(--cyan)"><i class="fas fa-user-doctor"></i></div><div><h3>تقييم الفنيين <span class="count-pill" id="c-tech">0</span></h3><small>Technicians</small></div></div>
-<div class="panel-tools"><input type="search" id="techSearch" class="table-search" placeholder="بحث باسم الفني..."></div>
-</div>
-<div class="table-wrap"><table id="tTech"><thead></thead><tbody></tbody></table></div>
-</div>
-
-</div>
-</div>
+    <div class="footer">إدارة الصيانة - قسم الأجهزة الطبية | تجمع تبوك الصحي</div>
+  </div>
+</main>
 
 <script type="module">
-import { db } from "./firebase-init.js";
 import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
-const TARGET = 90;
-const DAY = 86400000;
-let RAW_DATA = [];
-let VIEW = [];
-let QUICK = null;
-const charts = {};
+import { normPpm, ppmSummary, groupBy, monthKey, monthName, monthShort, median, PPM_TARGET, DAY,
+  fmtInt, fmt1, fmtPct, esc, tone, cell, sortTable, shortSite, chartDefaults, COLORS } from "./kpi.js";
+
 const $ = id => document.getElementById(id);
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-
-window.addEventListener('DOMContentLoaded', async () => {
-const now = new Date();
-$('monthFilter').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-const badge = $('statusBadge');
-try {
-RAW_DATA = [];
-const loaded = await loadMaintenanceRows('ppm');
-if (loaded.meta) {
-const syncTxt = fmtSync(loaded.meta.updatedAt); if (syncTxt) $('lastSyncLabel').textContent = syncTxt;
-loaded.rows.forEach(o => RAW_DATA.push(buildPpmRow(o)));
-}
-if (RAW_DATA.length === 0) {
-badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-times"></i> لا توجد بيانات';
-} else {
-badge.className = loaded.stale ? 'status-badge st-error' : 'status-badge st-success'; badge.innerHTML = '<i class="fas fa-' + (loaded.stale ? 'exclamation-triangle' : 'check') + '"></i> ' + (loaded.stale ? 'نسخة محفوظة' : 'متصل') + ' (' + RAW_DATA.length + ' أمر وقائي)';
-$('emptyState').style.display = 'none';
-$('dashboard').style.display = 'block';
-initFilters();
-updateDashboard();
-}
-} catch (e) {
-console.error(e);
-badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال، <a href="javascript:location.reload()" style="color:inherit;text-decoration:underline">أعد المحاولة</a>';
-}
-});
-
-function buildPpmRow(o) {
-const row = {
-id: o.id || '-',
-site: o.site || 'Unknown',
-dept: o.dept || '-',
-device: o.device || 'Device',
-tech: o.tech || 'Unknown',
-rawStatus: String(o.status || '').trim(),
-dStart: parseDate(o.dStart),
-dSign: parseDate(o.dSign)
+const NOW = new Date();
+const ONTIME_TARGET = 80;
+let ALL = [], VIEW = [];
+let QUICK = null, TAB = 'late';
+const charts = {};
+const tbl = {
+  sites: { key: 'due', dir: 'desc' }, types: { key: 'late', dir: 'desc' }, depts: { key: 'late', dir: 'desc' },
+  tech: { key: 'due', dir: 'desc' }, late: { key: 'overdue', dir: 'desc', limit: 300 }, progress: { key: 'dueT', dir: 'asc', limit: 300 }, awaiting: { key: 'dueT', dir: 'asc', limit: 300 }
 };
-row._search = [row.id, row.device, row.tech, row.site, row.dept].join(' ').toLowerCase();
-return row;
-}
 
-function parseDate(v) {
-if (!v) return null;
-if (v instanceof Date) return v;
-const s = String(v).trim();
-if (s === '-' || s === '') return null;
-if (/^\d{4}-\d{2}-\d{2}/.test(s)) return new Date(s.replace(' ', 'T'));
-const parts = s.split(' ')[0].split(/[\/\-\.]/);
-if (parts.length >= 3) {
-const p0 = parseInt(parts[0]), p1 = parseInt(parts[1]) - 1, p2 = parseInt(parts[2]);
-if (p0 > 1900) return new Date(p0, p1, p2);
-return new Date(p2, p1, p0);
+async function init() {
+  try {
+    const loaded = await loadMaintenanceRows('ppm');
+    ALL = loaded.rows.map(o => normPpm(o, NOW));
+    ALL.forEach(r => { r._s = [r.id, r.controlNo, r.device, r.tech, r.site, r.dept].join(' ').toLowerCase(); r.dueT = r.due ? +r.due : 0; r.siteDept = r.dept === '-' ? '-' : r.dept + ' · ' + shortSite(r.site); });
+    if (!ALL.length) { setBadge('err', 'fa-circle-xmark', 'لا توجد بيانات'); $('loading').innerHTML = '<div>لا توجد بيانات</div>'; return; }
+    const sync = loaded.meta && fmtSync(loaded.meta.updatedAt); if (sync) $('syncLabel').textContent = sync;
+    if (loaded.stale) setBadge('err', 'fa-triangle-exclamation', 'نسخة محفوظة');
+    else setBadge('ok', 'fa-circle-check', fmtInt(ALL.length) + ' أمر وقائي');
+    setupFilters();
+    $('loading').style.display = 'none'; $('dash').style.display = 'block';
+    update();
+  } catch (e) {
+    console.error(e);
+    setBadge('err', 'fa-triangle-exclamation', 'تعذر الاتصال');
+    $('loading').innerHTML = '<i class="fas fa-plug-circle-xmark"></i><div>تعذر تحميل البيانات. <a href="javascript:location.reload()" style="color:var(--brand-600);font-weight:800">أعد المحاولة</a></div>';
+  }
 }
-return null;
+function setBadge(kind, icon, text) { const b = $('statusBadge'); b.className = 'pill pill-' + kind; b.innerHTML = '<i class="fas ' + icon + '"></i> ' + text; }
+
+const opts = (vals, all) => '<option value="">' + all + '</option>' + vals.map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
+const uniq = (rows, k) => [...new Set(rows.map(r => r[k]).filter(v => v && v !== '-'))].sort((a, b) => String(a).localeCompare(String(b), 'ar'));
+
+function setupFilters() {
+  const months = [...new Set(ALL.filter(r => r.due).map(r => monthKey(r.due)))].sort().reverse();
+  $('fMonth').innerHTML = months.map(k => '<option value="' + k + '">' + monthName(k) + '</option>').join('');
+  $('fMonth').value = months.includes(monthKey(NOW)) ? monthKey(NOW) : months[0];
+  $('fSite').innerHTML = opts(uniq(ALL, 'site'), 'كل المواقع');
+  fillDependent();
+  $('fSite').onchange = () => { fillDependent(); update(); };
+  ['fMonth', 'fDept', 'fTech'].forEach(id => $(id).onchange = update);
+  let t; $('fSearch').oninput = () => { clearTimeout(t); t = setTimeout(update, 200); };
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    QUICK = QUICK === c.dataset.q ? null : c.dataset.q;
+    document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.q === QUICK));
+    update();
+  });
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { TAB = b.dataset.t; renderOrders(); });
+  $('qTypes').oninput = () => renderGroups();
+  $('qTech').oninput = () => renderTech();
 }
-
-function getCategory(row) {
-const sl = row.rawStatus.toLowerCase();
-// المنجز = Signed Off فقط (نفس تعريف الصفحة الرئيسية) — Pending for Approval و Approved لا تُحسب منجزة بعد
-if (sl === 'signed off') return 'done';
-if (!row.dStart) return 'delayed';
-const diffDays = Math.ceil((Date.now() - row.dStart.getTime()) / DAY);
-if (diffDays < 0) return 'progress';
-if (sl === 'assigned') return 'delayed';
-if (diffDays <= 30) return 'progress';
-return 'delayed';
+// القسم والفني حسب الموقع المختار
+function fillDependent() {
+  const base = $('fSite').value ? ALL.filter(r => r.site === $('fSite').value) : ALL;
+  const d = $('fDept').value, t = $('fTech').value;
+  $('fDept').innerHTML = opts(uniq(base, 'dept'), 'كل الأقسام');
+  $('fTech').innerHTML = opts(uniq(base, 'tech'), 'كل الفنيين');
+  if ([...$('fDept').options].some(o => o.value === d)) $('fDept').value = d;
+  if ([...$('fTech').options].some(o => o.value === t)) $('fTech').value = t;
 }
-
-function uniq(k) { return [...new Set(RAW_DATA.map(d => d[k]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'ar')); }
-function fill(id, vals) { const sel = $(id); vals.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); }); }
-
-function initFilters() {
-fill('fSite', uniq('site')); fill('fDept', uniq('dept')); fill('fTech', uniq('tech')); fill('fStatus', uniq('rawStatus'));
-['monthFilter', 'fSite', 'fDept', 'fTech', 'fStatus', 'fCat'].forEach(id => $(id).addEventListener('change', updateDashboard));
-let tm; $('fSearch').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(updateDashboard, 200); });
-$('techSearch').addEventListener('input', () => renderTable('tTech'));
-document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
-QUICK = (QUICK === c.dataset.quick) ? null : c.dataset.quick;
-document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.quick === QUICK));
-updateDashboard();
-}));
-}
-
-window.setCat = (c) => { $('fCat').value = ($('fCat').value === c) ? 'All' : c; updateDashboard(); $('tDelayed').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 window.resetFilters = () => {
-$('fSearch').value = '';
-['fSite', 'fDept', 'fTech', 'fStatus', 'fCat'].forEach(id => { $(id).value = 'All'; });
-const now = new Date(); $('monthFilter').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-QUICK = null;
-document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
-updateDashboard();
+  $('fSite').value = ''; fillDependent(); $('fDept').value = ''; $('fTech').value = ''; $('fSearch').value = '';
+  $('fMonth').value = [...$('fMonth').options].some(o => o.value === monthKey(NOW)) ? monthKey(NOW) : $('fMonth').options[0].value;
+  QUICK = null; document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+  update();
+};
+window.showTab = t => { TAB = t; renderOrders(); $('ordersSec').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
+function filtered() {
+  const m = $('fMonth').value, site = $('fSite').value, dept = $('fDept').value, tech = $('fTech').value;
+  const q = $('fSearch').value.trim().toLowerCase();
+  return ALL.filter(r => {
+    if (m && r.due && monthKey(r.due) > m) return false;   // المستحق حتى نهاية الشهر المختار
+    if (site && r.site !== site) return false;
+    if (dept && r.dept !== dept) return false;
+    if (tech && r.tech !== tech) return false;
+    if (q && !r._s.includes(q)) return false;
+    if (QUICK === 'over30' && !(r.cat === 'late' && r.overdue > 30)) return false;
+    if (QUICK === 'assigned' && !(!r.done && r.status.toLowerCase() === 'assigned')) return false;
+    if (QUICK === 'awaiting' && !r.awaiting) return false;
+    if (QUICK === 'thismonth' && !(r.due && monthKey(r.due) === m)) return false;
+    return true;
+  });
+}
+
+function update() {
+  VIEW = filtered();
+  const s = ppmSummary(VIEW, NOW);
+  const m = $('fMonth').value;
+  $('scopeLabel').textContent = [$('fSite').value || 'كل المواقع', $('fDept').value, $('fTech').value, 'المستحق حتى نهاية ' + monthName(m)].filter(Boolean).join(' · ');
+
+  $('k-due').textContent = fmtInt(s.due);
+  $('k-due-s').textContent = fmtInt(s.done) + ' منجزة (موقّعة)';
+  setBar('comp', s.compliance, PPM_TARGET);
+  const gap = s.compliance == null ? '' : s.compliance >= PPM_TARGET ? 'حقق المستهدف ' + PPM_TARGET + '%' : 'أقل من المستهدف ' + PPM_TARGET + '% بـ ' + fmt1(PPM_TARGET - s.compliance) + ' نقطة';
+  $('k-comp-s').textContent = gap;
+  setBar('ontime', s.onTime, ONTIME_TARGET);
+  $('k-await').textContent = fmtInt(s.awaiting);
+  const withAwait = s.due ? (s.done + s.awaiting) / s.due * 100 : null;
+  $('k-await-s').textContent = s.awaiting ? 'لو اعتُمدت يصبح الالتزام ' + fmtPct(withAwait) : 'لا توجد أوامر بانتظار الاعتماد';
+  $('k-late').textContent = fmtInt(s.late);
+  $('k-late-s').textContent = fmtInt(VIEW.filter(r => r.cat === 'late' && r.overdue > 30).length) + ' منها أكثر من 30 يوم · اضغط للعرض';
+  $('k-prog').textContent = fmtInt(s.progress);
+  $('k-oldest').textContent = fmtInt(VIEW.filter(r => r.cat === 'late').reduce((a, r) => Math.max(a, r.overdue || 0), 0));
+  $('k-lag').textContent = fmt1(median(VIEW.map(r => r.lag).filter(v => v != null)));
+
+  renderCharts();
+  renderSites(); renderGroups(); renderTech(); renderOrders();
+}
+function setBar(id, v, target) {
+  $('k-' + id).textContent = fmtPct(v);
+  $('k-' + id + '-b').style.width = Math.min(100, v || 0) + '%';
+  $('k-' + id + '-t').style.insetInlineStart = target + '%';
+  const t = tone(v, target, target - 15);
+  $('kc-' + id).style.setProperty('--k', 'var(--' + (t === 'na' ? 'brand' : t) + ')');
+}
+
+function draw(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+const compColor = v => v == null ? COLORS.grey : v >= PPM_TARGET ? COLORS.good : v >= PPM_TARGET - 15 ? COLORS.warn : COLORS.bad;
+
+function renderCharts() {
+  chartDefaults();
+  const byM = groupBy(VIEW.filter(r => r.due), r => monthKey(r.due));
+  const months = [...byM.keys()].sort();
+  const curK = monthKey(NOW);
+  const comp = months.map(k => { const l = byM.get(k); return Math.round(l.filter(r => r.done).length / l.length * 100); });
+  const ontime = months.map(k => { if (k >= curK) return null; const l = byM.get(k); return Math.round(l.filter(r => r.onTime).length / l.length * 100); });
+  draw('chTrend', {
+    data: { labels: months.map(k => monthShort(k) + (months.length > 12 || k.slice(0, 4) !== String(NOW.getFullYear()) ? ' ' + k.slice(2, 4) : '')), datasets: [
+      { type: 'line', label: 'الالتزام %', data: comp, borderColor: COLORS.ppm, backgroundColor: comp.map(compColor), pointRadius: 4, pointBorderWidth: 0, yAxisID: 'p', tension: .3, order: 1 },
+      { type: 'line', label: 'في الموعد %', data: ontime, borderColor: COLORS.brand, backgroundColor: COLORS.brand, pointRadius: 3, yAxisID: 'p', tension: .3, order: 1, spanGaps: true },
+      { type: 'line', label: 'المستهدف', data: months.map(() => PPM_TARGET), borderColor: '#64748b', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, yAxisID: 'p', order: 0 },
+      { type: 'bar', label: 'مستحق', data: months.map(k => byM.get(k).length), backgroundColor: '#dbe3f3', order: 3, barPercentage: .85, categoryPercentage: .7 },
+      { type: 'bar', label: 'منجز', data: months.map(k => byM.get(k).filter(r => r.done).length), backgroundColor: '#86c49b', order: 2, barPercentage: .85, categoryPercentage: .7 }
+    ] },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'start' }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + (c.raw == null ? '–' : c.raw + (c.dataset.yAxisID === 'p' ? '%' : '')) } } },
+      scales: { x: { reverse: true, grid: { display: false } }, y: { position: 'right', beginAtZero: true, ticks: { precision: 0 } }, p: { position: 'left', min: 0, max: 100, grid: { display: false }, ticks: { callback: v => v + '%' } } } }
+  });
+
+  const sites = [...groupBy(VIEW, r => r.site).entries()].map(([k, l]) => ({ k, v: Math.round(l.filter(r => r.done).length / l.length * 1000) / 10, n: l.length })).sort((a, b) => b.v - a.v);
+  draw('chSite', {
+    type: 'bar',
+    data: { labels: sites.map(s => shortSite(s.k)), datasets: [
+      { label: 'الالتزام %', data: sites.map(s => s.v), backgroundColor: sites.map(s => compColor(s.v)) },
+      { type: 'line', label: 'المستهدف', data: sites.map(() => PPM_TARGET), borderColor: '#64748b', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, indexAxis: 'y' }
+    ] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.datasetIndex ? 'المستهدف ' + PPM_TARGET + '%' : c.raw + '% من ' + fmtInt(sites[c.dataIndex].n) + ' أمر' } } },
+      scales: { x: { reverse: true, min: 0, max: 100, ticks: { callback: v => v + '%' } }, y: { position: 'right', grid: { display: false } } } }
+  });
+
+  const late = VIEW.filter(r => r.cat === 'late');
+  const b = [0, 0, 0, 0, 0];
+  late.forEach(r => { const d = r.overdue || 0; b[d <= 30 ? 0 : d <= 60 ? 1 : d <= 90 ? 2 : d <= 180 ? 3 : 4]++; });
+  draw('chAge', {
+    type: 'bar',
+    data: { labels: ['حتى 30 يوم', '31–60', '61–90', '91–180', 'أكثر من 180'], datasets: [{ data: b, backgroundColor: ['#f5c56b', '#e89a3c', '#d9662b', '#c0392b', '#7f1d1d'] }] },
+    options: { plugins: { legend: { display: false } }, scales: { x: { reverse: true, grid: { display: false } }, y: { position: 'right', beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+}
+
+// إحصائيات مجموعة
+function stats(list) {
+  const s = ppmSummary(list, NOW);
+  return { due: s.due, done: s.done, comp: s.compliance, onTime: s.onTime, late: s.late, awaiting: s.awaiting,
+    oldest: list.filter(r => r.cat === 'late').reduce((a, r) => Math.max(a, r.overdue || 0), 0) || null,
+    lag: median(list.map(r => r.lag).filter(v => v != null)) };
+}
+const pc = (g, w) => v => v == null ? '<span class="c-muted">–</span>' : cell(v, tone(v, g, w), fmtPct(v));
+const lateCell = v => v ? '<span class="strong c-bad">' + fmtInt(v) + '</span>' : '<span class="c-muted">0</span>';
+const COMMON = [
+  { key: 'due', label: 'مستحق', num: true, html: v => fmtInt(v) },
+  { key: 'done', label: 'منجز', num: true, html: v => fmtInt(v) },
+  { key: 'comp', label: 'الالتزام', num: true, html: pc(PPM_TARGET, PPM_TARGET - 15) },
+  { key: 'onTime', label: 'في الموعد', num: true, html: pc(ONTIME_TARGET, ONTIME_TARGET - 15) },
+  { key: 'late', label: 'متأخر', num: true, html: lateCell },
+  { key: 'awaiting', label: 'بانتظار الاعتماد', num: true, html: v => v ? fmtInt(v) : '<span class="c-muted">0</span>' },
+  { key: 'oldest', label: 'أقدم تأخير (يوم)', num: true, html: v => v == null ? '–' : fmtInt(v) }
+];
+function groupRows(key, min, q) {
+  return [...groupBy(VIEW, r => r[key]).entries()].filter(([k, l]) => l.length >= min && k && k !== '-' && (!q || k.toLowerCase().includes(q))).map(([k, l]) => Object.assign({ name: k }, stats(l)));
+}
+function renderSites() {
+  sortTable($('tSites'), [{ key: 'name', label: 'الموقع', html: v => '<span class="strong">' + esc(v) + '</span>' }].concat(COMMON,
+    [{ key: 'lag', label: 'زمن التنفيذ (يوم)', num: true, html: v => v == null ? '–' : fmt1(v) }]), groupRows('site', 1), tbl.sites);
+}
+function renderGroups() {
+  const q = $('qTypes').value.trim().toLowerCase();
+  const short = COMMON.filter(c => ['due', 'comp', 'onTime', 'late'].includes(c.key));
+  sortTable($('tTypes'), [{ key: 'name', label: 'نوع الجهاز', html: v => '<span class="strong">' + esc(v) + '</span>' }].concat(short), groupRows('type', 5, q), tbl.types);
+  sortTable($('tDepts'), [{ key: 'name', label: 'القسم', html: (v, r) => '<span class="strong">' + esc(v) + '</span>' }].concat(short), groupRows($('fSite').value ? 'dept' : 'siteDept', 5), tbl.depts);
+}
+function renderTech() {
+  const q = $('qTech').value.trim().toLowerCase();
+  sortTable($('tTech'), [{ key: 'name', label: 'الفني', html: v => '<span class="strong">' + esc(v) + '</span>' }].concat(COMMON,
+    [{ key: 'lag', label: 'زمن التنفيذ (يوم)', num: true, html: v => v == null ? '–' : fmt1(v) }]), groupRows('tech', 5, q), tbl.tech);
+}
+
+const dateTxt = d => d ? d.toLocaleDateString('en-GB') : '–';
+function dueBadge(r) {
+  if (!r.due) return '<span class="due due-bad">بدون تاريخ</span>';
+  const diff = Math.floor((NOW - r.due) / DAY);   // نفس حساب "أقدم أمر متأخر"
+  if (diff < 0) return '<span class="due due-up">بعد ' + Math.ceil((r.due - NOW) / DAY) + ' يوم</span>';
+  return '<span class="due ' + (diff > 30 ? 'due-bad' : 'due-warn') + '">منذ ' + diff + ' يوم</span>';
+}
+function renderOrders() {
+  const lists = { late: VIEW.filter(r => r.cat === 'late'), progress: VIEW.filter(r => r.cat === 'progress' || r.cat === 'upcoming'), awaiting: VIEW.filter(r => r.awaiting) };
+  Object.keys(lists).forEach(k => { $('c-' + k).textContent = fmtInt(lists[k].length); });
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
+  sortTable($('tOrders'), [
+    { key: 'id', label: 'رقم الأمر', html: v => '<span class="strong num">' + esc(v) + '</span>' },
+    { key: 'dueT', label: 'الاستحقاق', html: (v, r) => dateTxt(r.due) },
+    { key: 'overdue', label: 'الموقف', num: true, html: (v, r) => dueBadge(r) },
+    { key: 'site', label: 'الموقع', html: v => esc(shortSite(v)) },
+    { key: 'dept', label: 'القسم', html: v => esc(v) },
+    { key: 'type', label: 'الجهاز', html: (v, r) => esc(v) + (r.controlNo ? '<span class="sub num">' + esc(r.controlNo) + '</span>' : '') },
+    { key: 'tech', label: 'الفني', html: v => esc(v) },
+    { key: 'status', label: 'حالة النظام', html: v => '<span class="st">' + esc(v) + '</span>' }
+  ], lists[TAB], tbl[TAB]);
+}
+
+// تصدير Excel (تحميل المكتبة عند الحاجة)
+async function loadXlsx() {
+  if (window.XLSX) return;
+  await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+}
+const CAT_AR = { done: 'منجز', late: 'متأخر', progress: 'تحت الإجراء', upcoming: 'قادم' };
+window.exportXlsx = async () => {
+  if (!VIEW.length) return;
+  await loadXlsx();
+  const r1 = n => n == null ? '' : Math.round(n * 10) / 10;
+  const wb = XLSX.utils.book_new();
+  const add = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{}]), name);
+  add('الأوامر', VIEW.map(r => ({ 'رقم الأمر': r.id, 'الكونترول': r.controlNo, 'الاستحقاق': dateTxt(r.due), 'الاعتماد': dateTxt(r.dSign), 'الموقع': r.site, 'القسم': r.dept, 'الجهاز': r.device, 'الفني': r.tech, 'حالة النظام': r.status, 'الموقف': r.awaiting ? 'بانتظار الاعتماد' : CAT_AR[r.cat], 'في الموعد': r.done ? (r.onTime ? 'نعم' : 'لا') : '', 'أيام التأخر': r.cat === 'late' ? r.overdue : '' })));
+  const g = (key, label, min) => groupRows(key, min).map(x => ({ [label]: x.name, 'مستحق': x.due, 'منجز': x.done, 'الالتزام %': r1(x.comp), 'في الموعد %': r1(x.onTime), 'متأخر': x.late, 'بانتظار الاعتماد': x.awaiting, 'أقدم تأخير (يوم)': x.oldest || '' }));
+  add('المواقع', g('site', 'الموقع', 1));
+  add('الفنيين', g('tech', 'الفني', 1));
+  add('أنواع الأجهزة', g('type', 'النوع', 1));
+  XLSX.writeFile(wb, 'ppm_' + $('fMonth').value + '_' + new Date().toISOString().slice(0, 10) + '.xlsx');
 };
 
-function monthLimit() {
-const v = $('monthFilter').value;
-if (!v) return null;
-return { y: parseInt(v.split('-')[0]), m: parseInt(v.split('-')[1]) - 1 };
-}
+// التقرير المطبوع (report.html) يتوقع الفئات: done / progress / delayed
+window.openReport = () => {
+  if (!VIEW.length) return;
+  const data = VIEW.map(r => ({ id: r.id, site: r.site, tech: r.tech, device: r.device, dStart: r.due, category: r.done ? 'done' : r.cat === 'late' ? 'delayed' : 'progress' }));
+  sessionStorage.setItem('REPORT_DATA', JSON.stringify(data));
+  sessionStorage.setItem('REPORT_META', JSON.stringify({ mode: 'PPM', site: $('fSite').value || 'All', date: $('fMonth').value }));
+  window.open('report.html', '_blank');
+};
 
-function getFiltered() {
-const q = $('fSearch').value.trim().toLowerCase();
-const site = $('fSite').value, dept = $('fDept').value, tech = $('fTech').value, st = $('fStatus').value, cat = $('fCat').value;
-const lim = monthLimit();
-const now = new Date();
-return RAW_DATA.filter(r => {
-if (lim && r.dStart) {
-const y = r.dStart.getFullYear(), m = r.dStart.getMonth();
-if (y > lim.y || (y === lim.y && m > lim.m)) return false;
-}
-if (q && !r._search.includes(q)) return false;
-if (site !== 'All' && r.site !== site) return false;
-if (dept !== 'All' && r.dept !== dept) return false;
-if (tech !== 'All' && r.tech !== tech) return false;
-if (st !== 'All' && r.rawStatus !== st) return false;
-r.category = getCategory(r);
-r.overdue = (r.category !== 'done' && r.dStart) ? Math.max(0, Math.floor((Date.now() - r.dStart.getTime()) / DAY)) : 0;
-if (cat !== 'All' && r.category !== cat) return false;
-if (QUICK === 'open' && r.category === 'done') return false;
-if (QUICK === 'over30' && !(r.category === 'delayed' && r.overdue > 30)) return false;
-if (QUICK === 'unassigned' && !(r.category !== 'done' && r.rawStatus.toLowerCase() === 'assigned')) return false;
-if (QUICK === 'thismonth' && !(r.dStart && r.dStart.getFullYear() === now.getFullYear() && r.dStart.getMonth() === now.getMonth())) return false;
-return true;
-});
-}
-
-function f1(v) { return v == null ? '-' : v.toFixed(1); }
-
-function updateDashboard() {
-const data = getFiltered();
-VIEW = data;
-const total = data.length;
-const done = data.filter(r => r.category === 'done');
-const prog = data.filter(r => r.category === 'progress').length;
-const del = data.filter(r => r.category === 'delayed');
-const rate = total ? Math.round(done.length / total * 100) : 0;
-const oldest = del.reduce((a, b) => Math.max(a, b.overdue), 0);
-const lags = done.filter(r => r.dStart && r.dSign).map(r => (r.dSign - r.dStart) / DAY);
-const lag = lags.length ? lags.reduce((a, b) => a + b, 0) / lags.length : null;
-
-$('kpi-total').textContent = total;
-$('kpi-done').textContent = done.length;
-$('kpi-done-sub').textContent = 'موقّعة نهائياً (Signed Off)';
-$('kpi-rate').textContent = rate + '%';
-const ok = rate >= TARGET;
-const col = ok ? '#16a34a' : (rate >= 70 ? '#d99e04' : '#dc2626');
-$('kpi-rate').style.color = col;
-$('kpiTargetIco').style.color = col;
-$('kpiTargetIco').style.background = ok ? '#dcfce7' : (rate >= 70 ? '#fef9c3' : '#fee2e2');
-$('kpi-gap').textContent = ok ? 'تحقق المستهدف (' + TARGET + '%) ✓' : 'أقل من المستهدف (' + TARGET + '%) بـ ' + (TARGET - rate) + ' نقطة';
-$('kpi-delayed').textContent = del.length;
-$('kpi-prog').textContent = prog;
-$('kpi-oldest').textContent = oldest;
-$('kpi-lag').textContent = f1(lag);
-$('h-total').textContent = total;
-$('h-rate').textContent = rate + '%';
-$('h-delayed').textContent = del.length;
-const lim = monthLimit();
-$('heroSub').textContent = 'المعروض ' + total + ' أمر من أصل ' + RAW_DATA.length + (lim ? ' - حتى شهر ' + (lim.m + 1) + '/' + lim.y : '');
-
-const parts = [];
-if ($('fSearch').value.trim()) parts.push('بحث: ' + $('fSearch').value.trim());
-[['fSite', 'الموقع'], ['fDept', 'القسم'], ['fTech', 'الفني'], ['fStatus', 'الحالة']].forEach(p => { if ($(p[0]).value !== 'All') parts.push(p[1] + ': ' + $(p[0]).value); });
-if ($('fCat').value !== 'All') parts.push('الموقف: ' + $('fCat').selectedOptions[0].textContent);
-if (QUICK) parts.push('فلتر سريع: ' + document.querySelector('.chip[data-quick="' + QUICK + '"]').textContent.trim());
-$('activeFilters').textContent = parts.length ? 'الفلاتر المفعّلة: ' + parts.join(' | ') : '';
-
-renderCharts(data);
-buildTables(data);
-}
-
-// ============ Charts ============
-function draw(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
-function rateColor(p) { return p >= TARGET ? '#16a34a' : (p >= 70 ? '#eab308' : '#dc2626'); }
-
-function renderCharts(data) {
-Chart.defaults.font.family = 'Tajawal'; Chart.defaults.font.weight = '600';
-
-// monthly trend
-const mm = {};
-data.forEach(r => { if (!r.dStart) return; const k = r.dStart.getFullYear() + '-' + String(r.dStart.getMonth() + 1).padStart(2, '0'); if (!mm[k]) mm[k] = { t: 0, d: 0 }; mm[k].t++; if (r.category === 'done') mm[k].d++; });
-const months = Object.keys(mm).sort();
-draw('chTrend', {
-data: { labels: months, datasets: [
-{ type: 'line', label: 'نسبة الالتزام %', data: months.map(k => Math.round(mm[k].d / mm[k].t * 100)), borderColor: '#f59e0b', backgroundColor: '#f59e0b', yAxisID: 'y1', tension: .3, pointRadius: 4 },
-{ type: 'line', label: 'المستهدف', data: months.map(() => TARGET), borderColor: '#94a3b8', borderDash: [6, 6], pointRadius: 0, yAxisID: 'y1' },
-{ type: 'bar', label: 'المستحق', data: months.map(k => mm[k].t), backgroundColor: '#93c5fd', borderRadius: 4 },
-{ type: 'bar', label: 'المنجز', data: months.map(k => mm[k].d), backgroundColor: '#16a34a', borderRadius: 4 }
-] },
-options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, y1: { position: 'left', min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%' } } } }
-});
-
-// site compliance
-const sg = {};
-data.forEach(r => { if (!sg[r.site]) sg[r.site] = { t: 0, d: 0 }; sg[r.site].t++; if (r.category === 'done') sg[r.site].d++; });
-const st = Object.entries(sg).map(([k, v]) => ({ k: k, p: Math.round(v.d / v.t * 100), t: v.t })).sort((a, b) => b.p - a.p).slice(0, 12);
-draw('chSite', {
-type: 'bar',
-data: { labels: st.map(x => (x.k.length > 22 ? x.k.substring(0, 22) + '…' : x.k) + ' (' + x.t + ')'), datasets: [{ label: 'نسبة الالتزام %', data: st.map(x => x.p), backgroundColor: st.map(x => rateColor(x.p)), borderRadius: 4 }] },
-options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100, ticks: { callback: v => v + '%' } } } }
-});
-
-// donut
-const c = { done: 0, progress: 0, delayed: 0 };
-data.forEach(r => c[r.category]++);
-draw('chDonut', {
-type: 'doughnut',
-data: { labels: ['منجز', 'مجدول/تحت الإجراء', 'متأخر'], datasets: [{ data: [c.done, c.progress, c.delayed], backgroundColor: ['#16a34a', '#eab308', '#dc2626'], borderWidth: 2, borderColor: '#fff' }] },
-options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
-});
-
-// overdue ages
-const b = [0, 0, 0, 0, 0];
-data.filter(r => r.category === 'delayed').forEach(r => { const d = r.overdue; if (d <= 7) b[0]++; else if (d <= 30) b[1]++; else if (d <= 60) b[2]++; else if (d <= 90) b[3]++; else b[4]++; });
-draw('chAge', {
-type: 'bar',
-data: { labels: ['0-7 يوم', '8-30 يوم', '31-60 يوم', '61-90 يوم', '+90 يوم'], datasets: [{ data: b, backgroundColor: ['#fde68a', '#fbbf24', '#f97316', '#ef4444', '#991b1b'], borderRadius: 6 }] },
-options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
-});
-
-// technicians workload
-const tg = {};
-data.forEach(r => { if (!tg[r.tech]) tg[r.tech] = { done: 0, progress: 0, delayed: 0 }; tg[r.tech][r.category]++; });
-const tt = Object.entries(tg).sort((a, b) => (b[1].done + b[1].progress + b[1].delayed) - (a[1].done + a[1].progress + a[1].delayed)).slice(0, 10);
-draw('chTech', {
-type: 'bar',
-data: { labels: tt.map(x => x[0].length > 20 ? x[0].substring(0, 20) + '…' : x[0]), datasets: [
-{ label: 'منجز', data: tt.map(x => x[1].done), backgroundColor: '#16a34a' },
-{ label: 'مجدول/تحت الإجراء', data: tt.map(x => x[1].progress), backgroundColor: '#eab308' },
-{ label: 'متأخر', data: tt.map(x => x[1].delayed), backgroundColor: '#dc2626' }
-] },
-options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, y: { stacked: true } }, plugins: { legend: { position: 'bottom' } } }
-});
-}
-
-// ============ Tables ============
-const SORTS = {};
-const TBL = {};
-function groupStats(data, key) {
-const g = {};
-data.forEach(r => {
-const k = r[key];
-if (!g[k]) g[k] = { name: k, t: 0, d: 0, p: 0, l: 0, oldest: 0 };
-const x = g[k]; x.t++;
-if (r.category === 'done') x.d++; else if (r.category === 'progress') x.p++; else { x.l++; x.oldest = Math.max(x.oldest, r.overdue); }
-});
-return Object.values(g).map(x => { x.rate = x.t ? Math.round(x.d / x.t * 100) : 0; return x; });
-}
-function rateCell(p) { return '<span class="pbar"><i style="width:' + p + '%; background:' + rateColor(p) + '"></i></span><b>' + p + '%</b>'; }
-function fmtDate(d) { return d ? d.toLocaleDateString('en-GB') : '-'; }
-function dueCell(r) {
-if (!r.dStart) return '<span class="badge b-red">بدون تاريخ</span>';
-const diff = Math.ceil((Date.now() - r.dStart.getTime()) / DAY);
-if (diff < 0) return '<span class="badge b-blue">بعد ' + (-diff) + ' يوم</span>';
-const c = diff <= 7 ? 'b-yellow' : 'b-red';
-return '<span class="badge ' + c + '">منذ ' + diff + ' يوم</span>';
-}
-
-const grpCols = [
-{ key: 'name', label: 'الاسم', f: r => '<b>' + esc(r.name) + '</b>' },
-{ key: 't', label: 'الإجمالي', f: r => '<b>' + r.t + '</b>' },
-{ key: 'd', label: 'المنجز', f: r => '<span style="color:#16a34a;font-weight:700">' + r.d + '</span>' },
-{ key: 'p', label: 'مجدول/تحت الإجراء', f: r => '<span style="color:#d99e04;font-weight:700">' + r.p + '</span>' },
-{ key: 'l', label: 'متأخر', f: r => '<span style="color:' + (r.l ? '#dc2626' : '#94a3b8') + ';font-weight:700">' + r.l + '</span>' },
-{ key: 'oldest', label: 'أقدم تأخير (يوم)', f: r => r.l ? r.oldest : '-' },
-{ key: 'rate', label: 'نسبة الالتزام', f: r => rateCell(r.rate) }
-];
-const siteCols = grpCols.map(c => Object.assign({}, c)); siteCols[0].label = 'الموقع';
-const techCols = grpCols.map(c => Object.assign({}, c)); techCols[0].label = 'الفني';
-const openCols = [
-{ key: 'id', label: 'رقم الأمر', f: r => '<b style="color:#1e3a8a">' + esc(r.id) + '</b>' },
-{ key: 'dN', label: 'الاستحقاق', f: r => esc(fmtDate(r.dStart)) },
-{ key: 'overdue', label: 'الموقف من الاستحقاق', f: r => dueCell(r) },
-{ key: 'site', label: 'الموقع', f: r => esc(r.site) },
-{ key: 'dept', label: 'القسم', f: r => esc(r.dept) },
-{ key: 'device', label: 'الجهاز', f: r => '<span title="' + esc(r.device) + '">' + esc(String(r.device).substring(0, 40)) + '</span>' },
-{ key: 'tech', label: 'الفني', f: r => esc(r.tech) },
-{ key: 'rawStatus', label: 'حالة النظام', f: r => '<span class="badge b-gray">' + esc(r.rawStatus) + '</span>' }
-];
-
-function buildTables(data) {
-TBL.tSite = { cols: siteCols, rows: groupStats(data, 'site'), def: { key: 't', dir: -1 }, count: 'c-site' };
-TBL.tTech = { cols: techCols, rows: groupStats(data, 'tech'), def: { key: 't', dir: -1 }, count: 'c-tech', search: 'techSearch', sKey: 'name' };
-const open = data.filter(r => r.category !== 'done').map(r => { r.dN = r.dStart ? r.dStart.getTime() : 0; return r; });
-TBL.tDelayed = { cols: openCols, rows: open.filter(r => r.category === 'delayed'), def: { key: 'overdue', dir: -1 }, count: 'c-delayed', bar: '#dc2626', emptyMsg: 'ممتاز! لا توجد أوامر متأخرة' };
-TBL.tProg = { cols: openCols, rows: open.filter(r => r.category === 'progress'), def: { key: 'dN', dir: 1 }, count: 'c-prog', bar: '#eab308', emptyMsg: 'لا توجد أوامر مجدولة أو تحت الإجراء' };
-Object.keys(TBL).forEach(id => { if (!SORTS[id]) SORTS[id] = { key: TBL[id].def.key, dir: TBL[id].def.dir }; renderTable(id); });
-}
-
-function renderTable(id) {
-const T = TBL[id]; if (!T) return;
-const s = SORTS[id];
-const tbl = $(id);
-let rows = T.rows;
-if (T.search) { const q = $(T.search).value.trim().toLowerCase(); if (q) rows = rows.filter(r => String(r[T.sKey]).toLowerCase().includes(q)); }
-rows = rows.slice().sort((a, b) => {
-const x = a[s.key], y = b[s.key];
-if (typeof x === 'number' || typeof y === 'number') return ((x || 0) - (y || 0)) * s.dir;
-return String(x).localeCompare(String(y), 'ar') * s.dir;
-});
-$(T.count).textContent = rows.length;
-const thead = tbl.querySelector('thead'); thead.innerHTML = '';
-const tr = document.createElement('tr');
-T.cols.forEach(c => {
-const th = document.createElement('th');
-const on = s.key === c.key;
-th.className = on ? 'sorted' : '';
-th.innerHTML = esc(c.label) + ' <i class="fas ' + (on ? (s.dir === 1 ? 'fa-arrow-up' : 'fa-arrow-down') : 'fa-sort') + ' si"></i>';
-th.addEventListener('click', () => { if (s.key === c.key) s.dir *= -1; else { s.key = c.key; s.dir = ['name', 'site', 'dept', 'device', 'tech', 'rawStatus', 'id'].includes(c.key) ? 1 : -1; } renderTable(id); });
-tr.appendChild(th);
-});
-thead.appendChild(tr);
-const tb = tbl.querySelector('tbody');
-if (!rows.length) { tb.innerHTML = '<tr><td colspan="' + T.cols.length + '" class="empty">' + esc(T.emptyMsg || 'لا توجد بيانات مطابقة') + '</td></tr>'; return; }
-tb.innerHTML = rows.map(r => '<tr' + (T.bar ? ' class="rowbar" style="--bar:' + T.bar + '"' : '') + '>' + T.cols.map(c => '<td>' + c.f(r) + '</td>').join('') + '</tr>').join('');
-}
-
-// ============ Export ============
-function rowOut(r) {
-return { 'رقم الأمر': r.id, 'تاريخ الاستحقاق': fmtDate(r.dStart), 'الموقع': r.site, 'القسم': r.dept, 'الجهاز': r.device, 'الفني': r.tech, 'حالة النظام': r.rawStatus, 'التصنيف': r.category === 'done' ? 'منجز' : (r.category === 'progress' ? 'مجدول/تحت الإجراء' : 'متأخر'), 'أيام التأخر': r.category === 'delayed' ? r.overdue : '' };
-}
-function saveXlsx(rows, sheet, name) {
-const ws = XLSX.utils.json_to_sheet(rows);
-const wb = XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(wb, ws, sheet);
-XLSX.writeFile(wb, name + '_' + new Date().toISOString().slice(0, 10) + '.xlsx');
-}
-window.exportAll = () => { if (!VIEW.length) { alert('لا توجد بيانات'); return; } saveXlsx(VIEW.map(rowOut), 'PPM', 'ppm_orders'); };
-window.exportCat = (c) => { const rows = VIEW.filter(r => r.category === c); if (!rows.length) { alert('لا توجد بيانات لتصديرها'); return; } saveXlsx(rows.map(rowOut), 'PPM', c === 'delayed' ? 'ppm_delayed' : 'ppm_scheduled'); };
-
-function openReport() {
-if (VIEW.length === 0) { alert('لا توجد بيانات للطباعة'); return; }
-sessionStorage.setItem('REPORT_DATA', JSON.stringify(VIEW));
-sessionStorage.setItem('REPORT_META', JSON.stringify({ mode: 'PPM', site: $('fSite').value, date: $('monthFilter').value || 'كل الشهور' }));
-window.open('report.html', '_blank');
-}
+init();
 </script>
 </body>
 </html>

@@ -111,8 +111,12 @@ export function normPpm(o, now = new Date()) {
     else cat = diff <= 30 ? 'progress' : 'late';
   }
   return {
+    id: String(o.id || ''), controlNo: String(o.controlNo || '').trim(),
     site: o.site || 'غير محدد', dept: o.dept || '-', device: o.device || '-', type: deviceType(o.device),
     tech: o.tech || '-', status: String(o.status || '').trim(), due, dSign, done, cat,
+    awaiting: s === 'pending for approval' || s === 'approved',   // نُفذ وبانتظار الاعتماد
+    overdue: !done && due ? Math.max(0, Math.floor((now - due) / DAY)) : null,
+    lag: done && due && dSign ? (dSign - due) / DAY : null,        // أيام من الاستحقاق حتى الاعتماد (سالب = قبل الموعد)
     onTime: done && due && dSign ? dSign <= endOfMonth(due) : false
   };
 }
@@ -166,6 +170,7 @@ export function ppmSummary(rows, now = new Date()) {
   return {
     due: scope.length,
     done: scope.filter(r => r.done).length,
+    awaiting: scope.filter(r => r.awaiting).length,
     late: scope.filter(r => r.cat === 'late').length,
     progress: scope.filter(r => r.cat === 'progress' || r.cat === 'upcoming').length,
     compliance: pct(scope.filter(r => r.done).length, scope.length),
