@@ -4,229 +4,145 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>النظام الموحد لمؤشرات الصيانة الطبية - تجمع تبوك الصحي</title>
-
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-
+<link href="theme.css" rel="stylesheet">
 <style>
-:root {
---bg: #eef2f7; --surface: #ffffff; --text: #0f172a; --primary: #1e3a8a; --secondary: #64748b; --line: #e2e8f0;
---cm-color: #dc2626; --ppm-color: #16a34a; --pending-color: #0284c7;
-}
-* { box-sizing: border-box; outline: none; text-decoration: none; }
-body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 60px; }
+/* البوابات */
+.portals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.portal { display: flex; gap: 14px; align-items: flex-start; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.portal:hover { border-color: var(--pc); box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+.portal .ic { width: 42px; height: 42px; border-radius: 11px; background: var(--pbg); color: var(--pc); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.05rem; }
+.portal h3 { margin: 0 0 3px; font-size: .98rem; font-weight: 800; }
+.portal p { margin: 0; font-size: .8rem; color: var(--muted); font-weight: 600; line-height: 1.55; }
+.portal .go { margin-top: 8px; font-size: .78rem; font-weight: 800; color: var(--pc); display: inline-flex; gap: 6px; align-items: center; }
+.portal .lock { font-size: .7rem; color: var(--faint); margin-inline-start: 4px; }
+@media (max-width: 1100px) { .portals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .portals { grid-template-columns: minmax(0, 1fr); } }
 
-.navbar { background: var(--surface); padding: .8rem 2rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(15,23,42,.05); position: sticky; top: 0; z-index: 100; gap: 12px; flex-wrap: wrap; }
-.nav-brand { display: flex; align-items: center; gap: 15px; }
-.logo-img { height: 64px; object-fit: contain; }
-.brand-titles h1 { margin: 0; font-size: 1.4rem; color: var(--primary); font-weight: 800; }
-.brand-titles p { margin: 4px 0 0; font-size: .92rem; color: var(--secondary); font-weight: 600; }
-.header-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.btn-login-main { background: #0f172a; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; font-family: 'Tajawal'; display: flex; align-items: center; gap: 8px; cursor: pointer; transition: .2s; font-size: .92rem; }
-.btn-login-main:hover { background: #1e293b; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,.15); }
-.status-badge { padding: 8px 16px; border-radius: 99px; font-size: .85rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.st-loading { background: #e0f2fe; color: #0284c7; }
-.st-success { background: #dcfce7; color: #16a34a; }
-.st-error { background: #fee2e2; color: #dc2626; }
-
-.container { max-width: 1500px; margin: 1.5rem auto; padding: 0 1.5rem; }
-
-.hero { background: linear-gradient(120deg, #0f2a6b 0%, #1e3a8a 45%, #0284c7 100%); color: #fff; border-radius: 20px; padding: 2rem 2.2rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap; box-shadow: 0 14px 34px rgba(30,58,138,.28); margin-bottom: 1.75rem; position: relative; overflow: hidden; }
-.hero::before { content: ''; position: absolute; left: -70px; top: -70px; width: 260px; height: 260px; border-radius: 50%; background: rgba(255,255,255,.07); }
-.hero::after { content: ''; position: absolute; left: 140px; bottom: -90px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.05); }
-.hero h2 { margin: 0 0 8px; font-size: 1.7rem; font-weight: 800; }
-.hero p { margin: 0; opacity: .88; font-size: 1rem; max-width: 520px; line-height: 1.7; }
-.hero-stats { display: flex; gap: 2.2rem; flex-wrap: wrap; position: relative; z-index: 1; }
-.hero-stat { text-align: center; }
-.hero-stat b { display: block; font-size: 2.3rem; font-weight: 800; line-height: 1.1; }
-.hero-stat span { font-size: .82rem; opacity: .9; font-weight: 700; }
-
-.section-title { font-size: 1.25rem; font-weight: 800; color: #1e293b; margin: 0 0 1.1rem; display: flex; align-items: center; gap: 10px; border-right: 5px solid var(--primary); padding-right: 10px; }
-
-.portal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem; }
-.portal-card { background: var(--surface); border-radius: 18px; padding: 1.6rem; display: flex; flex-direction: column; gap: 1rem; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(15,23,42,.05); transition: .25s; position: relative; overflow: hidden; color: inherit; }
-.portal-card::before { content: ''; position: absolute; top: 0; right: 0; left: 0; height: 5px; background: var(--c); }
-.portal-card:hover { transform: translateY(-6px); box-shadow: 0 16px 30px rgba(15,23,42,.12); }
-.pc-top { display: flex; align-items: center; gap: 1rem; }
-.portal-icon { width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; flex-shrink: 0; background: var(--bgc); color: var(--c); }
-.portal-info h3 { margin: 0 0 4px; font-size: 1.2rem; color: #0f172a; font-weight: 800; }
-.portal-info p { margin: 0; font-size: .88rem; color: var(--secondary); line-height: 1.6; }
-.pc-freq { margin-top: 6px; font-size: .76rem; color: var(--secondary); font-weight: 700; display: flex; align-items: center; gap: 5px; }
-.pc-stats { display: flex; gap: 10px; }
-.pc-stat { flex: 1; background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 9px 6px; text-align: center; }
-.pc-stat b { display: block; font-size: 1.35rem; font-weight: 800; color: var(--c); line-height: 1.2; }
-.pc-stat span { font-size: .72rem; color: var(--secondary); font-weight: 700; }
-.btn-enter { align-self: flex-start; padding: 8px 18px; border-radius: 8px; font-weight: 800; font-size: .88rem; background: var(--bgc); color: var(--c); display: inline-flex; gap: 8px; align-items: center; }
-.pc-cm { --c: #dc2626; --bgc: #fee2e2; }
-.pc-ppm { --c: #16a34a; --bgc: #dcfce7; }
-.pc-pending { --c: #0284c7; --bgc: #e0f2fe; }
-.pc-rooms { --c: #7c3aed; --bgc: #ede9fe; }
-
-.group { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 1.3rem; margin-bottom: 1.5rem; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
-.group-title { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; margin-bottom: 1rem; color: var(--gc); }
-.group-title .gi { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--gbg); color: var(--gc); }
-.group-title small { color: var(--secondary); font-weight: 600; font-size: .8rem; margin-right: 6px; }
-.grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; }
-.kpi-card { background: #f8fafc; padding: 1rem 1.1rem; border-radius: 14px; border: 1px solid var(--line); text-align: center; }
-.kpi-val { font-size: 2.1rem; font-weight: 800; color: #1e293b; margin: 4px 0; line-height: 1.15; }
-.kpi-label { font-size: .88rem; font-weight: 700; color: var(--secondary); }
-.kpi-sub { font-size: .74rem; color: #94a3b8; font-weight: 600; }
-
-.grid-charts { display: grid; grid-template-columns: 1fr 1.6fr 1.6fr; gap: 1.25rem; margin-bottom: 2rem; }
-@media(max-width: 1100px) { .grid-charts { grid-template-columns: 1fr; } }
-.panel { background: var(--surface); border-radius: 16px; padding: 1.2rem 1.3rem; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(15,23,42,.04); }
-.panel-header { font-size: 1rem; font-weight: 800; color: #334155; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
-.chart-box { position: relative; height: 290px; }
-
-#loginModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,.8); align-items: center; justify-content: center; z-index: 9999; backdrop-filter: blur(5px); }
-.login-card { background: var(--surface); padding: 35px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,.25); width: 90%; max-width: 420px; position: relative; }
-.close-btn { position: absolute; top: 15px; left: 15px; font-size: 1.5rem; color: #94a3b8; cursor: pointer; transition: .2s; }
-.close-btn:hover { color: #dc2626; }
-.login-card h2 { color: var(--primary); margin: 0 0 10px 0; text-align: center; }
-.login-card p { color: #64748b; margin-bottom: 25px; text-align: center; font-size: .95rem; }
-.form-label { display: block; text-align: right; margin-bottom: 5px; font-weight: 700; color: #475569; font-size: .95rem; }
-.login-input { width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Tajawal'; font-size: 1rem; background: #f8fafc; }
-.login-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,58,138,.1); }
-.btn-submit-login { width: 100%; background: var(--primary); color: #fff; border: none; padding: 14px; font-size: 1.1rem; font-weight: 700; border-radius: 8px; cursor: pointer; font-family: 'Tajawal'; transition: .2s; }
-.btn-submit-login:hover { background: #1e40af; transform: translateY(-1px); }
-.btn-submit-login:disabled { background: #94a3b8; cursor: not-allowed; }
-.link-forgot { display: block; text-align: center; margin-top: 15px; color: #0284c7; cursor: pointer; font-weight: 700; font-size: .9rem; }
-#loginError, #loginInfo { display: none; margin-top: 15px; font-weight: 700; padding: 10px; border-radius: 6px; text-align: center; font-size: .9rem; }
-#loginError { color: #dc2626; background: #fee2e2; }
-#loginInfo { color: #166534; background: #dcfce7; }
-.footer { text-align: center; color: #94a3b8; font-size: .82rem; font-weight: 600; margin-top: 1rem; }
-@media (max-width: 700px) { .navbar { padding: .7rem 1rem; } .container { padding: 0 .8rem; } .hero { padding: 1.3rem; } }
+/* نافذة الدخول */
+#loginModal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); align-items: center; justify-content: center; z-index: 9999; backdrop-filter: blur(4px); padding: 16px; }
+.login-card { background: var(--surface); padding: 28px; border-radius: 16px; box-shadow: var(--shadow-lg); width: 100%; max-width: 400px; position: relative; }
+.login-card h2 { margin: 0 0 4px; font-size: 1.2rem; font-weight: 800; color: var(--brand); display: flex; gap: 8px; align-items: center; }
+.login-card > p { margin: 0 0 20px; color: var(--muted); font-size: .86rem; font-weight: 600; }
+.close-btn { position: absolute; top: 14px; left: 14px; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--faint); cursor: pointer; }
+.close-btn:hover { background: var(--surface-2); color: var(--bad); }
+.form-label { display: block; margin-bottom: 6px; font-weight: 700; color: var(--ink-2); font-size: .84rem; }
+.login-input { width: 100%; padding: 11px 12px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; font-size: .95rem; background: var(--surface-2); outline: none; }
+.login-input:focus { border-color: var(--brand-600); background: #fff; box-shadow: 0 0 0 3px rgba(29,78,216,.1); }
+.btn-submit-login { width: 100%; background: var(--brand); color: #fff; border: none; padding: 12px; font-size: 1rem; font-weight: 800; border-radius: 10px; cursor: pointer; margin-top: 4px; }
+.btn-submit-login:hover { background: #1b347c; }
+.btn-submit-login:disabled { background: var(--faint); cursor: not-allowed; }
+.link-forgot { display: block; text-align: center; margin-top: 12px; color: var(--brand-600); cursor: pointer; font-weight: 700; font-size: .84rem; }
+#loginError, #loginInfo { display: none; margin: 14px 0 0; font-weight: 700; padding: 10px; border-radius: 8px; text-align: center; font-size: .86rem; }
+#loginError { color: var(--bad); background: var(--bad-bg); }
+#loginInfo { color: var(--good); background: var(--good-bg); }
 </style>
 </head>
 <body>
 
-<header class="navbar">
-<div class="nav-brand">
-<img src="TabukCluster.jpeg" alt="شعار تجمع تبوك" class="logo-img" onerror="this.style.display='none'"/>
-<div class="brand-titles">
-<h1>الإدارة الهندسية - الأجهزة الطبية</h1>
-<p>تجمع تبوك الصحي (Tabuk Health Cluster)</p>
-</div>
-</div>
-<div class="header-controls">
-<button class="btn-login-main" id="btnLoginMain" onclick="openLoginModal()">
-<i class="fas fa-sign-in-alt"></i> تسجيل الدخول النظامي
-</button>
-<button class="btn-login-main" id="btnLogoutMain" style="display:none; background:#fee2e2; color:#dc2626;" onclick="doLogoutMain()">
-<i class="fas fa-sign-out-alt"></i> تسجيل الخروج
-</button>
-<div id="statusBadge" class="status-badge st-loading">
-<i class="fas fa-circle-notch fa-spin"></i> جاري قراءة البيانات...
-</div>
-</div>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html">
+      <img src="TabukCluster.jpeg" alt="شعار تجمع تبوك الصحي" onerror="this.style.display='none'"/>
+      <div class="brand-t"><b>الإدارة الهندسية - الأجهزة الطبية</b><span>تجمع تبوك الصحي</span></div>
+    </a>
+    <nav class="nav">
+      <a href="index.html" class="on"><i class="fas fa-gauge-high"></i> لوحة القيادة</a>
+      <a href="cm_dashboard.html"><i class="fas fa-screwdriver-wrench"></i> التصحيحية</a>
+      <a href="ppm_dashboard.html"><i class="fas fa-calendar-check"></i> الوقائية</a>
+      <a href="pending_dashboard.html"><i class="fas fa-list-check"></i> المعلقة</a>
+      <a href="rooms.html"><i class="fas fa-tv"></i> الغرف</a>
+    </nav>
+    <div class="top-actions">
+      <div id="statusBadge" class="pill pill-load"><i class="fas fa-circle-notch fa-spin"></i> جاري التحميل</div>
+      <button class="btn btn-dark" id="btnLoginMain" onclick="openLoginModal()"><i class="fas fa-right-to-bracket"></i> <span class="lbl">تسجيل الدخول</span></button>
+      <button class="btn btn-ghost-bad" id="btnLogoutMain" style="display:none" onclick="doLogoutMain()" title="تسجيل الخروج"><i class="fas fa-right-from-bracket"></i></button>
+    </div>
+  </div>
 </header>
 
 <div id="loginModal">
-<div class="login-card">
-<i class="fas fa-times close-btn" onclick="closeLoginModal()"></i>
-<h2><i class="fas fa-shield-alt"></i> بوابة الدخول الموحدة</h2>
-<p>سجّل الدخول ببريدك الإلكتروني المعتمد، وسيتم توجيهك حسب صلاحيتك</p>
-
-<label class="form-label">البريد الإلكتروني:</label>
-<input type="email" id="loginEmail" class="login-input" placeholder="name@example.com" autocomplete="username" style="direction:ltr; text-align:left;">
-
-<label class="form-label">كلمة المرور:</label>
-<input type="password" id="loginPass" class="login-input" placeholder="أدخل كلمة المرور" autocomplete="current-password">
-
-<button class="btn-submit-login" id="btnLoginSubmit" onclick="submitLogin()">دخول آمن</button>
-<span class="link-forgot" onclick="forgotPassword()">نسيت كلمة المرور؟</span>
-<a href="request_access.html" class="link-forgot" style="text-decoration:none;"><i class="fas fa-user-plus"></i> محتاج تشوف الأوامر المعلقة بس؟ اطلب حساب من هنا</a>
-<p id="loginError"></p>
-<p id="loginInfo"></p>
-</div>
+  <div class="login-card">
+    <span class="close-btn" onclick="closeLoginModal()"><i class="fas fa-xmark"></i></span>
+    <h2><i class="fas fa-shield-halved"></i> بوابة الدخول الموحدة</h2>
+    <p>سجّل الدخول ببريدك المعتمد، وسيتم توجيهك حسب صلاحيتك.</p>
+    <label class="form-label" for="loginEmail">البريد الإلكتروني</label>
+    <input type="email" id="loginEmail" class="login-input" placeholder="name@example.com" autocomplete="username" style="direction:ltr;text-align:left">
+    <label class="form-label" for="loginPass">كلمة المرور</label>
+    <input type="password" id="loginPass" class="login-input" placeholder="أدخل كلمة المرور" autocomplete="current-password">
+    <button class="btn-submit-login" id="btnLoginSubmit" onclick="submitLogin()">دخول</button>
+    <span class="link-forgot" onclick="forgotPassword()">نسيت كلمة المرور؟</span>
+    <a href="request_access.html" class="link-forgot"><i class="fas fa-user-plus"></i> تحتاج متابعة الأوامر المعلقة فقط؟ اطلب حساباً</a>
+    <p id="loginError"></p>
+    <p id="loginInfo"></p>
+  </div>
 </div>
 
-<div class="container">
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>لوحة القيادة</h1>
+      <p id="scopeLabel">مؤشرات الصيانة الطبية لمستشفيات ومراكز تجمع تبوك الصحي</p>
+    </div>
+    <span class="sync"><i class="fas fa-rotate"></i> <span id="syncLabel">تُحدَّث تلقائياً من I-Assets</span></span>
+  </div>
 
-<div class="hero">
-<div>
-<h2><i class="fas fa-hospital-user"></i> منصة مؤشرات الصيانة الطبية</h2>
-<p>متابعة موحدة لأداء الصيانة التصحيحية والوقائية والأوامر المعلقة على مستوى مستشفيات ومراكز تجمع تبوك الصحي.</p>
-</div>
-<div class="hero-stats">
-<div class="hero-stat"><b id="hs-cm">-</b><span>بلاغات تصحيحية</span></div>
-<div class="hero-stat"><b id="hs-ppm">-</b><span>التزام وقائي</span></div>
-</div>
-</div>
+  <!-- المؤشرات الرئيسية -->
+  <div class="grid g-4" id="kpis">
+    <div class="kpi" style="--k:var(--cm)"><div class="kpi-l"><i class="fas fa-screwdriver-wrench"></i> بلاغات الأعطال</div><div class="kpi-v" id="k-cm">–</div><div class="kpi-s" id="k-cm-s">&nbsp;</div></div>
+    <div class="kpi" style="--k:var(--brand)"><div class="kpi-l"><i class="fas fa-circle-check"></i> نسبة إغلاق البلاغات</div><div class="kpi-v" id="k-close">–</div><div class="kpi-s" id="k-close-s">&nbsp;</div></div>
+    <div class="kpi" id="kc-sla"><div class="kpi-l"><i class="fas fa-stopwatch"></i> إصلاح ضمن الزمن المستهدف</div><div class="kpi-v" id="k-sla">–</div><div class="kpi-bar"><i id="k-sla-b"></i><u id="k-sla-t"></u></div><div class="kpi-s" id="k-sla-s">&nbsp;</div></div>
+    <div class="kpi" id="kc-rep"><div class="kpi-l"><i class="fas fa-rotate-left"></i> أعطال متكررة</div><div class="kpi-v" id="k-rep">–</div><div class="kpi-s" id="k-rep-s">&nbsp;</div></div>
+    <div class="kpi" id="kc-ppm"><div class="kpi-l"><i class="fas fa-calendar-check"></i> التزام الصيانة الوقائية</div><div class="kpi-v" id="k-ppm">–</div><div class="kpi-bar"><i id="k-ppm-b"></i><u id="k-ppm-t"></u></div><div class="kpi-s" id="k-ppm-s">&nbsp;</div></div>
+    <div class="kpi" id="kc-ontime"><div class="kpi-l"><i class="fas fa-clock"></i> وقائية منفذة في موعدها</div><div class="kpi-v" id="k-ontime">–</div><div class="kpi-s">نُفذت خلال شهر استحقاقها</div></div>
+    <div class="kpi" style="--k:var(--bad)"><div class="kpi-l"><i class="fas fa-triangle-exclamation"></i> أعطال مفتوحة الآن</div><div class="kpi-v" id="k-open">–</div><div class="kpi-s" id="k-open-s">&nbsp;</div></div>
+    <div class="kpi" style="--k:var(--warn)"><div class="kpi-l"><i class="fas fa-hourglass-end"></i> وقائية متأخرة</div><div class="kpi-v" id="k-late">–</div><div class="kpi-s">تجاوزت الاستحقاق ولم تُنفذ</div></div>
+  </div>
 
-<div class="section-title"><i class="fas fa-th-large"></i> بوابات الأنظمة الفرعية</div>
-<div class="portal-grid">
-<a href="cm_dashboard.html" class="portal-card pc-cm">
-<div class="pc-top"><div class="portal-icon"><i class="fas fa-tools"></i></div>
-<div class="portal-info"><h3>الصيانة التصحيحية (CM)</h3><p>بلاغات الأعطال، سرعة الاستجابة، ومتوسط أوقات الإصلاح.</p><p class="pc-freq"><i class="fas fa-rotate"></i> <span class="cm-sync-label">البيانات تُحدَّث تلقائياً من I-Assets</span></p></div></div>
-<div class="pc-stats">
-<div class="pc-stat"><b id="pc-cm-total">-</b><span>بلاغ</span></div>
-<div class="pc-stat"><b id="pc-cm-rate">-</b><span>إنجاز</span></div>
-</div>
-<div class="btn-enter">شاشة التحكم <i class="fas fa-arrow-left"></i></div>
-</a>
-<a href="ppm_dashboard.html" class="portal-card pc-ppm">
-<div class="pc-top"><div class="portal-icon"><i class="fas fa-calendar-check"></i></div>
-<div class="portal-info"><h3>الصيانة الوقائية (PPM)</h3><p>الالتزام بالخطة المجدولة والأوامر المتأخرة وتحت الإجراء.</p><p class="pc-freq"><i class="fas fa-rotate"></i> <span class="ppm-sync-label">البيانات تُحدَّث تلقائياً من I-Assets</span></p></div></div>
-<div class="pc-stats">
-<div class="pc-stat"><b id="pc-ppm-total">-</b><span>مستحق</span></div>
-<div class="pc-stat"><b id="pc-ppm-rate">-</b><span>التزام</span></div>
-<div class="pc-stat"><b id="pc-ppm-delayed">-</b><span>متأخر</span></div>
-</div>
-<div class="btn-enter">شاشة التحكم <i class="fas fa-arrow-left"></i></div>
-</a>
-<a href="pending_dashboard.html" class="portal-card pc-pending">
-<div class="pc-top"><div class="portal-icon"><i class="fas fa-list-check"></i></div>
-<div class="portal-info"><h3>الأوامر المعلقة (Pending Jobs)</h3><p>الأعطال النشطة وأوامر العمل تحت الإجراء، وأعمارها، وإفادات مديري المواقع. (يتطلب تسجيل الدخول)</p></div></div>
-<div class="pc-stats">
-<div class="pc-stat"><b><i class="fas fa-lock" style="font-size:1rem"></i></b><span>لوحة محمية</span></div>
-<div class="pc-stat"><b><i class="fas fa-cloud" style="font-size:1rem"></i></b><span>بيانات حية</span></div>
-</div>
-<div class="btn-enter">شاشة التحكم <i class="fas fa-arrow-left"></i></div>
-</a>
-<a href="rooms.html" class="portal-card pc-rooms">
-<div class="pc-top"><div class="portal-icon"><i class="fas fa-door-open"></i></div>
-<div class="portal-info"><h3>غرف متابعة الأجهزة</h3><p>شاشة لحظية لمجموعات أجهزة مختارة (أشعة، أسنان، ...) توضح المتعطل منها وأوامر عمله. (يتطلب تسجيل الدخول)</p></div></div>
-<div class="pc-stats">
-<div class="pc-stat"><b><i class="fas fa-lock" style="font-size:1rem"></i></b><span>لوحة محمية</span></div>
-<div class="pc-stat"><b><i class="fas fa-tv" style="font-size:1rem"></i></b><span>شاشة عرض</span></div>
-</div>
-<div class="btn-enter">شاشة التحكم <i class="fas fa-arrow-left"></i></div>
-</a>
-</div>
+  <!-- مقارنة المواقع -->
+  <div class="section">
+    <h2><i class="fas fa-ranking-star"></i> مقارنة المواقع</h2>
+    <p>اضغط على عنوان أي عمود للترتيب · الألوان حسب المستهدف</p>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap" id="scorecard"><div class="loading"><i class="fas fa-circle-notch fa-spin"></i></div></div>
+    <div class="legend-row" style="padding-top:12px">
+      <span><i style="background:var(--good-bg);border:1px solid var(--good)"></i> يحقق المستهدف</span>
+      <span><i style="background:var(--warn-bg);border:1px solid var(--warn)"></i> قريب من المستهدف</span>
+      <span><i style="background:var(--bad-bg);border:1px solid var(--bad)"></i> يحتاج متابعة</span>
+      <span id="targetsNote"></span>
+    </div>
+  </div>
 
-<div class="section-title"><i class="fas fa-chart-line"></i> الملخص التنفيذي (Executive Summary)</div>
+  <!-- الاتجاهات الشهرية -->
+  <div class="section">
+    <h2><i class="fas fa-chart-column"></i> الاتجاه الشهري</h2>
+    <p id="yearLabel"></p>
+  </div>
+  <div class="grid g-2">
+    <div class="card">
+      <div class="card-h"><div><h3>بلاغات الأعطال: المسجّلة والمغلقة</h3><small>حسب شهر تسجيل البلاغ وشهر إغلاقه</small></div></div>
+      <div class="card-b"><div class="chart"><canvas id="chCm"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><h3>الصيانة الوقائية: الالتزام والتنفيذ في الموعد</h3><small>حسب شهر الاستحقاق · الخط المتقطع = المستهدف</small></div></div>
+      <div class="card-b"><div class="chart"><canvas id="chPpm"></canvas></div></div>
+    </div>
+  </div>
 
-<div class="group" style="--gc:#dc2626; --gbg:#fee2e2">
-<div class="group-title"><span class="gi"><i class="fas fa-tools"></i></span> الصيانة التصحيحية (CM) <small id="cm-period" class="cm-sync-label">البيانات تُحدَّث تلقائياً من I-Assets</small></div>
-<div class="grid-kpi">
-<div class="kpi-card"><div class="kpi-label">إجمالي البلاغات</div><div class="kpi-val" id="ex-cm-total">0</div><div class="kpi-sub">Total Corrective WOs</div></div>
-<div class="kpi-card"><div class="kpi-label">نسبة الإنجاز</div><div class="kpi-val" id="ex-cm-rate" style="color:#16a34a">0%</div><div class="kpi-sub" id="ex-cm-closed">Signed Off</div></div>
-<div class="kpi-card"><div class="kpi-label">متوسط الاستجابة</div><div class="kpi-val" id="ex-resp" style="color:#ea580c">0</div><div class="kpi-sub">أيام (Fail → Start)</div></div>
-<div class="kpi-card"><div class="kpi-label">متوسط الإصلاح</div><div class="kpi-val" id="ex-fix" style="color:#0891b2">0</div><div class="kpi-sub">أيام (Fail → Closed)</div></div>
-</div>
-</div>
+  <!-- البوابات -->
+  <div class="section"><h2><i class="fas fa-grip"></i> الأنظمة الفرعية</h2></div>
+  <div class="portals">
+    <a href="cm_dashboard.html" class="portal" style="--pc:var(--cm);--pbg:var(--cm-bg)"><div class="ic"><i class="fas fa-screwdriver-wrench"></i></div><div><h3>الصيانة التصحيحية</h3><p>الأعطال وزمن الاستجابة والإصلاح، حسب الخطورة والموقع والجهاز.</p><span class="go">فتح اللوحة <i class="fas fa-arrow-left"></i></span></div></a>
+    <a href="ppm_dashboard.html" class="portal" style="--pc:var(--ppm);--pbg:var(--ppm-bg)"><div class="ic"><i class="fas fa-calendar-check"></i></div><div><h3>الصيانة الوقائية</h3><p>الالتزام بالخطة المجدولة والأوامر المتأخرة وتحت الإجراء.</p><span class="go">فتح اللوحة <i class="fas fa-arrow-left"></i></span></div></a>
+    <a href="pending_dashboard.html" class="portal" style="--pc:var(--pend);--pbg:var(--pend-bg)"><div class="ic"><i class="fas fa-list-check"></i></div><div><h3>الأوامر المعلقة <i class="fas fa-lock lock"></i></h3><p>الأوامر المفتوحة وأعمارها وإفادات مديري المواقع.</p><span class="go">فتح اللوحة <i class="fas fa-arrow-left"></i></span></div></a>
+    <a href="rooms.html" class="portal" style="--pc:var(--rooms);--pbg:var(--rooms-bg)"><div class="ic"><i class="fas fa-tv"></i></div><div><h3>غرف المتابعة <i class="fas fa-lock lock"></i></h3><p>شاشة لحظية لجاهزية الأجهزة المختارة وأعطالها.</p><span class="go">فتح اللوحة <i class="fas fa-arrow-left"></i></span></div></a>
+  </div>
 
-<div class="group" style="--gc:#16a34a; --gbg:#dcfce7">
-<div class="group-title"><span class="gi"><i class="fas fa-calendar-check"></i></span> الصيانة الوقائية (PPM) <small><span class="ppm-sync-label">البيانات تُحدَّث تلقائياً من I-Assets</span> · حتى نهاية الشهر الحالي</small></div>
-<div class="grid-kpi">
-<div class="kpi-card"><div class="kpi-label">إجمالي المستحق</div><div class="kpi-val" id="ex-ppm-total">0</div><div class="kpi-sub">Total Scheduled</div></div>
-<div class="kpi-card"><div class="kpi-label">نسبة الالتزام</div><div class="kpi-val" id="ex-ppm-rate">0%</div><div class="kpi-sub" id="ex-ppm-gap">المستهدف 90%</div></div>
-<div class="kpi-card"><div class="kpi-label">متأخرة</div><div class="kpi-val" id="ex-delayed-ppm" style="color:#dc2626">0</div><div class="kpi-sub">تجاوزت الاستحقاق ولم تُنجز</div></div>
-<div class="kpi-card"><div class="kpi-label">مجدولة / تحت الإجراء</div><div class="kpi-val" id="ex-prog-ppm" style="color:#d99e04">0</div><div class="kpi-sub">قادمة أو جاري العمل</div></div>
-</div>
-</div>
-
-<div class="grid-charts">
-<div class="panel"><div class="panel-header"><i class="fas fa-chart-pie" style="color:#1e3a8a"></i> حجم العمل (CM مقابل PPM)</div><div class="chart-box"><canvas id="chartWorkload"></canvas></div></div>
-<div class="panel"><div class="panel-header"><i class="fas fa-tools" style="color:#dc2626"></i> البلاغات التصحيحية حسب الموقع</div><div class="chart-box"><canvas id="chartCM"></canvas></div></div>
-<div class="panel"><div class="panel-header"><i class="fas fa-bullseye" style="color:#16a34a"></i> الالتزام الوقائي حسب الموقع (المستهدف 90%)</div><div class="chart-box"><canvas id="chartPPM"></canvas></div></div>
-</div>
-
-<div class="footer">إدارة الصيانة - قسم الأجهزة الطبية | تجمع تبوك الصحي</div>
-</div>
+  <div class="footer">إدارة الصيانة - قسم الأجهزة الطبية | تجمع تبوك الصحي</div>
+</main>
 
 <!-- ============ المصادقة (Firebase Auth) ============ -->
 <script type="module">
@@ -255,24 +171,27 @@ function homeFor(profile) {
 window.openLoginModal = function() {
   if (currentProfile) { location.href = homeFor(currentProfile); return; }
   modal.style.display = 'flex';
+  setTimeout(() => document.getElementById('loginEmail').focus(), 50);
 };
 window.closeLoginModal = function() {
   modal.style.display = 'none';
   errBox.style.display = 'none'; infoBox.style.display = 'none';
   document.getElementById('loginPass').value = '';
 };
+modal.addEventListener('click', e => { if (e.target === modal) window.closeLoginModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.style.display === 'flex') window.closeLoginModal(); });
 
 onAuthStateChanged(auth, async (user) => {
   currentProfile = user ? await getProfile(user) : null;
   if (currentProfile) {
     btnMain.innerHTML = currentProfile.role === 'admin'
-      ? '<i class="fas fa-cogs"></i> لوحة الإدارة'
+      ? '<i class="fas fa-gears"></i> <span class="lbl">لوحة الإدارة</span>'
       : currentProfile.role === 'viewer'
-        ? '<i class="fas fa-list-check"></i> الأوامر المعلقة'
-        : '<i class="fas fa-hospital"></i> بوابة الموقع';
-    btnLogoutMain.style.display = 'flex';
+        ? '<i class="fas fa-list-check"></i> <span class="lbl">الأوامر المعلقة</span>'
+        : '<i class="fas fa-hospital"></i> <span class="lbl">بوابة الموقع</span>';
+    btnLogoutMain.style.display = 'inline-flex';
   } else {
-    btnMain.innerHTML = '<i class="fas fa-sign-in-alt"></i> تسجيل الدخول النظامي';
+    btnMain.innerHTML = '<i class="fas fa-right-to-bracket"></i> <span class="lbl">تسجيل الدخول</span>';
     btnLogoutMain.style.display = 'none';
   }
 });
@@ -284,10 +203,9 @@ window.submitLogin = async function() {
   const pass = document.getElementById('loginPass').value;
   const btn = document.getElementById('btnLoginSubmit');
   errBox.style.display = 'none'; infoBox.style.display = 'none';
-
   if (!email || !pass) {
     errBox.style.display = 'block';
-    errBox.textContent = 'الرجاء إدخال البريد الإلكتروني وكلمة المرور!';
+    errBox.textContent = 'الرجاء إدخال البريد الإلكتروني وكلمة المرور.';
     return;
   }
   btn.disabled = true;
@@ -298,9 +216,9 @@ window.submitLogin = async function() {
     location.href = target;
   } catch (e) {
     errBox.style.display = 'block';
-    errBox.innerHTML = '<i class="fas fa-times-circle"></i> ' + authErrorMessage(e);
+    errBox.innerHTML = '<i class="fas fa-circle-xmark"></i> ' + authErrorMessage(e);
     btn.disabled = false;
-    btn.innerHTML = 'دخول آمن';
+    btn.innerHTML = 'دخول';
   }
 };
 
@@ -312,9 +230,7 @@ window.forgotPassword = async function() {
     errBox.textContent = 'اكتب بريدك الإلكتروني أولاً ثم اضغط "نسيت كلمة المرور".';
     return;
   }
-  try {
-    await resetPassword(email);
-  } catch (e) { /* نتجاهل الخطأ حتى لا نكشف وجود الحساب من عدمه */ }
+  try { await resetPassword(email); } catch (e) { /* لا نكشف وجود الحساب من عدمه */ }
   infoBox.style.display = 'block';
   infoBox.textContent = 'إذا كان البريد مسجلاً لدينا فسيصلك رابط إعادة تعيين كلمة المرور.';
 };
@@ -323,171 +239,140 @@ document.getElementById('loginPass').addEventListener('keypress', e => { if (e.k
 document.getElementById('loginEmail').addEventListener('keypress', e => { if (e.key === 'Enter') window.submitLogin(); });
 </script>
 
-<!-- ============ المؤشرات التنفيذية (من قاعدة البيانات) ============ -->
+<!-- ============ المؤشرات ============ -->
 <script type="module">
-import { db } from "./firebase-init.js";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
-const TARGET = 90;
-const DAY = 86400000;
-const charts = {};
+import { normCm, normPpm, markRepeats, cmSummary, ppmSummary, ppmInScope, groupBy, monthKey, monthShort,
+  PPM_TARGET, SLA, SLA_TARGET, REPEAT_WINDOW, fmtInt, fmt1, fmtPct, esc, tone, cell, sortTable, shortSite,
+  chartDefaults, COLORS } from "./kpi.js";
+
 const $ = id => document.getElementById(id);
-
-let __loadRetryCount = 0;
-async function loadDashboardData() {
 const badge = $('statusBadge');
-let rows = [];
-try {
-const [cm, ppm] = await Promise.all([loadMaintenanceRows('cm'), loadMaintenanceRows('ppm')]);
-if (cm.meta) {
-const cmSyncTxt = fmtSync(cm.meta.updatedAt);
-if (cmSyncTxt) document.querySelectorAll('.cm-sync-label').forEach(el => { el.textContent = cmSyncTxt; });
-cm.rows.forEach(o => rows.push(buildCmExecRow(o)));
-}
-if (ppm.meta) {
-const ppmSyncTxt = fmtSync(ppm.meta.updatedAt);
-if (ppmSyncTxt) document.querySelectorAll('.ppm-sync-label').forEach(el => { el.textContent = ppmSyncTxt; });
-ppm.rows.forEach(o => { const r = buildPpmExecRow(o); if (r) rows.push(r); });
-}
-if (rows.length > 0) {
-badge.className = 'status-badge st-success';
-badge.innerHTML = '<i class="fas fa-check-circle"></i> المؤشرات محدثة';
-processExecutiveData(rows);
-} else {
-badge.className = 'status-badge st-error';
-badge.innerHTML = '<i class="fas fa-times-circle"></i> بانتظار الداتا';
-}
-} catch (e) {
-console.error(e);
-if (__loadRetryCount < 3) {
-__loadRetryCount++;
-badge.innerHTML = '<i class="fas fa-sync fa-spin"></i> تعذر الاتصال، جاري إعادة المحاولة...';
-setTimeout(loadDashboardData, 3000);
-} else {
-badge.innerHTML = '<i class="fas fa-times-circle"></i> تعذر تحميل البيانات، حدّث الصفحة';
-}
-}
-}
-window.addEventListener('DOMContentLoaded', loadDashboardData);
 
-function buildCmExecRow(o) {
-const status = String(o.status || '').trim();
-const isClosed = !['active', 'assigned'].includes(status.toLowerCase());
-const dFail = parseDate(o.dFail);
-const dStart = parseDate(o.dStart);
-const dSign = parseDate(o.dSign);
-const site = o.site || 'Unknown';
-let resp = null, fix = null;
-if (dFail && dStart) { const d = (dStart - dFail) / DAY; resp = d >= 0 ? d : 0; }
-if (dFail && dSign && isClosed) { const d = (dSign - dFail) / DAY; fix = d >= 0 ? d : 0; }
-return { type: 'CM', site: site, isClosed: isClosed, resp: resp, fix: fix };
+async function load(attempt = 0) {
+  try {
+    const [cm, ppm] = await Promise.all([loadMaintenanceRows('cm'), loadMaintenanceRows('ppm')]);
+    const cmRows = markRepeats(cm.rows.map(normCm));
+    const now = new Date();
+    const ppmRows = ppm.rows.map(o => normPpm(o, now));
+    if (!cmRows.length && !ppmRows.length) { setBadge('err', 'fa-circle-xmark', 'لا توجد بيانات'); return; }
+    const sync = cm.meta && fmtSync(cm.meta.updatedAt);
+    if (sync) $('syncLabel').textContent = sync;
+    if (cm.stale || ppm.stale) setBadge('err', 'fa-triangle-exclamation', 'نسخة محفوظة');
+    else setBadge('ok', 'fa-circle-check', 'محدّثة');
+    render(cmRows, ppmRows, now);
+  } catch (e) {
+    console.error(e);
+    if (attempt < 3) { setBadge('load', 'fa-rotate fa-spin', 'إعادة المحاولة...'); setTimeout(() => load(attempt + 1), 3000); }
+    else setBadge('err', 'fa-circle-xmark', 'تعذر التحميل، حدّث الصفحة');
+  }
+}
+function setBadge(kind, icon, text) {
+  badge.className = 'pill pill-' + kind;
+  badge.innerHTML = '<i class="fas ' + icon + '"></i> ' + text;
 }
 
-function buildPpmExecRow(o) {
-const now = new Date();
-const rawStatus = String(o.status || '').trim();
-const sl = rawStatus.toLowerCase();
-const isClosed = sl === 'signed off';
-const dStart = parseDate(o.dStart);
-const site = o.site || 'Unknown';
-if (dStart && (dStart.getFullYear() > now.getFullYear() || (dStart.getFullYear() === now.getFullYear() && dStart.getMonth() > now.getMonth()))) return null;
-let cat;
-if (isClosed) cat = 'done';
-else if (!dStart) cat = 'delayed';
-else {
-const diff = Math.ceil((Date.now() - dStart.getTime()) / DAY);
-if (diff < 0) cat = 'progress';
-else if (sl === 'assigned') cat = 'delayed';
-else cat = diff <= 30 ? 'progress' : 'delayed';
-}
-return { type: 'PPM', site: site, cat: cat };
-}
+function render(cmRows, ppmRows, now) {
+  const year = now.getFullYear();
+  const cmYear = cmRows.filter(r => r.dFail && r.dFail.getFullYear() === year);
+  const cmAll = cmYear.length ? cmYear : cmRows;
+  const ppmYear = ppmRows.filter(r => r.due && r.due.getFullYear() === year);
+  $('scopeLabel').textContent = 'مؤشرات عام ' + year + ' لمستشفيات ومراكز تجمع تبوك الصحي';
+  $('yearLabel').textContent = 'عام ' + year;
 
-function parseDate(v) {
-if (!v) return null;
-if (v instanceof Date) return v;
-const s = String(v).trim();
-if (s === '-' || s === '') return null;
-if (/^\d{4}-\d{2}-\d{2}/.test(s)) return new Date(s.replace(' ', 'T'));
-const parts = s.split(' ')[0].split(/[\/\-\.]/);
-if (parts.length >= 3) {
-const p0 = parseInt(parts[0]), p1 = parseInt(parts[1]) - 1, p2 = parseInt(parts[2]);
-return p0 > 1900 ? new Date(p0, p1, p2) : new Date(p2, p1, p0);
-}
-return null;
-}
+  const c = cmSummary(cmAll);
+  const p = ppmSummary(ppmYear, now);
+  const thisMonth = cmAll.filter(r => r.dFail && monthKey(r.dFail) === monthKey(now)).length;
 
-function processExecutiveData(data) {
-let cmT = 0, cmC = 0, cmO = 0, sr = 0, nr = 0, sf = 0, nf = 0;
-let pT = 0, pD = 0, pP = 0, pL = 0;
-const cmSites = {}, ppmSites = {};
+  $('k-cm').textContent = fmtInt(c.total);
+  $('k-cm-s').textContent = fmtInt(thisMonth) + ' بلاغ هذا الشهر';
+  $('k-close').textContent = fmtPct(c.closedRate);
+  $('k-close-s').textContent = fmtInt(c.approval) + ' أُصلحت وبانتظار الاعتماد';
+  setTarget('sla', c.fixSla, SLA_TARGET, 'المستهدف ' + SLA_TARGET + '% · متوسط الإصلاح ' + fmt1(c.fix) + ' يوم');
+  $('k-rep').textContent = fmtPct(c.repeatRate);
+  $('kc-rep').style.setProperty('--k', 'var(--' + (tone(c.repeatRate, 15, 25, false) === 'good' ? 'good' : tone(c.repeatRate, 15, 25, false) === 'warn' ? 'warn' : 'bad') + ')');
+  $('k-rep-s').textContent = fmtInt(c.repeat) + ' عطل خلال ' + REPEAT_WINDOW + ' يوم من عطل سابق لنفس الجهاز';
+  setTarget('ppm', p.compliance, PPM_TARGET, fmtInt(p.done) + ' من ' + fmtInt(p.due) + ' مستحق · المستهدف ' + PPM_TARGET + '%');
+  $('k-ontime').textContent = fmtPct(p.onTime);
+  $('kc-ontime').style.setProperty('--k', 'var(--' + kTone(p.onTime, 80, 60) + ')');
+  $('k-open').textContent = fmtInt(c.open + c.spare);
+  $('k-open-s').textContent = fmtInt(c.spare) + ' منها بانتظار قطع غيار';
+  $('k-late').textContent = fmtInt(p.late);
 
-data.forEach(r => {
-if (r.type === 'CM') {
-cmT++;
-if (!cmSites[r.site]) cmSites[r.site] = { c: 0, o: 0 };
-if (r.isClosed) { cmC++; cmSites[r.site].c++; if (r.resp !== null) { sr += r.resp; nr++; } if (r.fix !== null) { sf += r.fix; nf++; } }
-else { cmO++; cmSites[r.site].o++; }
-} else {
-pT++;
-if (!ppmSites[r.site]) ppmSites[r.site] = { t: 0, d: 0 };
-ppmSites[r.site].t++;
-if (r.cat === 'done') { pD++; ppmSites[r.site].d++; } else if (r.cat === 'progress') pP++; else pL++;
-}
-});
+  $('targetsNote').textContent = 'المستهدف: التزام وقائي ' + PPM_TARGET + '% · الإصلاح ضمن الزمن ' + SLA_TARGET + '% (A حتى ' + SLA.A.fix + ' أيام، B حتى ' + SLA.B.fix + '، C حتى ' + SLA.C.fix + ')';
 
-const cmRate = cmT ? Math.round(cmC / cmT * 100) : 0;
-const pRate = pT ? Math.round(pD / pT * 100) : 0;
-const fmt = (s, n) => n ? (s / n).toFixed(1) : '-';
-
-$('ex-cm-total').textContent = cmT;
-$('ex-cm-rate').textContent = cmRate + '%';
-$('ex-cm-closed').textContent = cmC + ' بلاغ منجز';
-$('ex-resp').textContent = fmt(sr, nr);
-$('ex-fix').textContent = fmt(sf, nf);
-
-$('ex-ppm-total').textContent = pT;
-$('ex-ppm-rate').textContent = pRate + '%';
-const col = pRate >= TARGET ? '#16a34a' : (pRate >= 70 ? '#d99e04' : '#dc2626');
-$('ex-ppm-rate').style.color = col;
-$('ex-ppm-gap').textContent = pRate >= TARGET ? 'تحقق المستهدف (' + TARGET + '%)' : 'أقل من المستهدف (' + TARGET + '%) بـ ' + (TARGET - pRate) + ' نقطة';
-$('ex-delayed-ppm').textContent = pL;
-$('ex-prog-ppm').textContent = pP;
-
-$('hs-cm').textContent = cmT;
-$('hs-ppm').textContent = pRate + '%';
-$('pc-cm-total').textContent = cmT; $('pc-cm-rate').textContent = cmRate + '%';
-$('pc-ppm-total').textContent = pT; $('pc-ppm-rate').textContent = pRate + '%'; $('pc-ppm-delayed').textContent = pL;
-
-renderCharts(cmT, pT, cmSites, ppmSites);
+  renderScorecard(cmAll, ppmYear, now);
+  renderCharts(cmAll, ppmYear, now);
 }
 
-function renderCharts(cmT, pT, cmSites, ppmSites) {
-Chart.defaults.font.family = 'Tajawal'; Chart.defaults.font.weight = '600';
-const short = s => s.length > 20 ? s.substring(0, 20) + '…' : s;
-
-charts.w = new Chart($('chartWorkload'), {
-type: 'doughnut',
-data: { labels: ['تصحيحية CM', 'وقائية PPM'], datasets: [{ data: [cmT, pT], backgroundColor: ['#dc2626', '#16a34a'], borderWidth: 2, borderColor: '#fff' }] },
-options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
-});
-
-const cm = Object.entries(cmSites).sort((a, b) => (b[1].c + b[1].o) - (a[1].c + a[1].o)).slice(0, 8);
-charts.c = new Chart($('chartCM'), {
-type: 'bar',
-data: { labels: cm.map(x => short(x[0])), datasets: [
-{ label: 'إجمالي البلاغات', data: cm.map(x => x[1].c + x[1].o), backgroundColor: '#1e3a8a', borderRadius: 4 }
-] },
-options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
-});
-
-const pp = Object.entries(ppmSites).map(x => ({ n: x[0], p: Math.round(x[1].d / x[1].t * 100), t: x[1].t })).sort((a, b) => b.t - a.t).slice(0, 8);
-charts.p = new Chart($('chartPPM'), {
-type: 'bar',
-data: { labels: pp.map(x => short(x.n)), datasets: [{ label: 'نسبة الالتزام %', data: pp.map(x => x.p), backgroundColor: pp.map(x => x.p >= TARGET ? '#16a34a' : (x.p >= 70 ? '#eab308' : '#dc2626')), borderRadius: 4 }] },
-options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100, ticks: { callback: v => v + '%' } } } }
-});
+function kTone(v, good, warn) { const t = tone(v, good, warn); return t === 'na' ? 'brand' : t; }
+function setTarget(id, v, target, sub) {
+  $('k-' + id).textContent = fmtPct(v);
+  $('k-' + id + '-b').style.width = Math.min(100, v || 0) + '%';
+  $('k-' + id + '-t').style.insetInlineStart = target + '%';
+  $('kc-' + id).style.setProperty('--k', 'var(--' + kTone(v, target, target - 15) + ')');
+  $('k-' + id + '-s').textContent = sub;
 }
+
+function renderScorecard(cm, ppm, now) {
+  const cmBy = groupBy(cm, r => r.site), ppmBy = groupBy(ppm, r => r.site);
+  const sites = new Set([...cmBy.keys(), ...ppmBy.keys()]);
+  const rows = [...sites].map(site => {
+    const c = cmSummary(cmBy.get(site) || []);
+    const p = ppmSummary(ppmBy.get(site) || [], now);
+    return { site, cm: c.total, close: c.closedRate, resp: c.resp, fix: c.fix, sla: c.fixSla, rep: c.repeatRate,
+      open: c.open + c.spare, due: p.due, ppm: p.compliance, onTime: p.onTime, late: p.late };
+  });
+  const maxCm = Math.max(...rows.map(r => r.cm), 1);
+  const pctCell = (good, warn, higher = true) => v => v == null ? '<span class="cell cell-na">–</span>' : cell(v, tone(v, good, warn, higher), fmtPct(v));
+  sortTable($('scorecard'), [
+    { key: 'site', label: 'الموقع', html: v => '<span class="strong">' + esc(v) + '</span>' },
+    { key: 'cm', label: 'بلاغات الأعطال', num: true, html: v => fmtInt(v) + '<span class="minibar"><i style="width:' + Math.round(v / maxCm * 100) + '%"></i></span>' },
+    { key: 'close', label: 'الإغلاق', num: true, html: pctCell(95, 85) },
+    { key: 'resp', label: 'الاستجابة (يوم)', num: true, html: v => v == null ? '–' : cell(v, tone(v, 1, 2, false), fmt1(v)) },
+    { key: 'fix', label: 'الإصلاح (يوم)', num: true, html: v => v == null ? '–' : cell(v, tone(v, 5, 10, false), fmt1(v)) },
+    { key: 'sla', label: 'ضمن الزمن المستهدف', num: true, html: pctCell(SLA_TARGET, SLA_TARGET - 15) },
+    { key: 'rep', label: 'أعطال متكررة', num: true, html: pctCell(15, 25, false) },
+    { key: 'open', label: 'مفتوح الآن', num: true, html: v => v ? '<span class="strong c-bad">' + fmtInt(v) + '</span>' : '<span class="c-muted">0</span>' },
+    { key: 'due', label: 'وقائية مستحقة', num: true, html: v => fmtInt(v) },
+    { key: 'ppm', label: 'التزام وقائي', num: true, html: pctCell(PPM_TARGET, PPM_TARGET - 15) },
+    { key: 'onTime', label: 'في الموعد', num: true, html: pctCell(80, 60) },
+    { key: 'late', label: 'وقائية متأخرة', num: true, html: v => v ? '<span class="strong c-warn">' + fmtInt(v) + '</span>' : '<span class="c-muted">0</span>' }
+  ], rows, { key: 'cm', dir: 'desc' });
+}
+
+function renderCharts(cm, ppm, now) {
+  chartDefaults();
+  const months = [];
+  for (let m = 0; m <= now.getMonth(); m++) months.push(now.getFullYear() + '-' + String(m + 1).padStart(2, '0'));
+  const reg = {}, closed = {};
+  cm.forEach(r => { if (r.dFail) { const k = monthKey(r.dFail); reg[k] = (reg[k] || 0) + 1; } if (r.dSign) { const k = monthKey(r.dSign); closed[k] = (closed[k] || 0) + 1; } });
+  new Chart($('chCm'), {
+    type: 'bar',
+    data: { labels: months.map(monthShort), datasets: [
+      { label: 'مسجّلة', data: months.map(k => reg[k] || 0), backgroundColor: COLORS.cm, barPercentage: .8, categoryPercentage: .7 },
+      { label: 'مغلقة', data: months.map(k => closed[k] || 0), backgroundColor: COLORS.brandL, barPercentage: .8, categoryPercentage: .7 }
+    ] },
+    options: { plugins: { legend: { position: 'top', align: 'start' } }, scales: { y: { position: 'right', beginAtZero: true, ticks: { precision: 0 } }, x: { reverse: true, grid: { display: false } } } }
+  });
+
+  const byM = groupBy(ppm.filter(r => r.due && ppmInScope(r, now)), r => monthKey(r.due));
+  const comp = months.map(k => { const l = byM.get(k) || []; return l.length ? Math.round(l.filter(r => r.done).length / l.length * 100) : null; });
+  const curK = monthKey(now);
+  const ontime = months.map(k => { if (k === curK) return null; const l = byM.get(k) || []; return l.length ? Math.round(l.filter(r => r.onTime).length / l.length * 100) : null; });
+  new Chart($('chPpm'), {
+    type: 'bar',
+    data: { labels: months.map(monthShort), datasets: [
+      { label: 'الالتزام %', data: comp, backgroundColor: comp.map(v => v == null ? COLORS.grey : v >= PPM_TARGET ? COLORS.good : v >= PPM_TARGET - 15 ? COLORS.warn : COLORS.bad), order: 2, barPercentage: .7 },
+      { label: 'في الموعد %', type: 'line', data: ontime, borderColor: COLORS.brand, backgroundColor: COLORS.brand, pointRadius: 3, tension: .3, order: 1, spanGaps: true },
+      { label: 'المستهدف', type: 'line', data: months.map(() => PPM_TARGET), borderColor: '#64748b', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, order: 0 }
+    ] },
+    options: { plugins: { legend: { position: 'top', align: 'start' }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + (c.raw == null ? '–' : c.raw + '%') } } },
+      scales: { y: { position: 'right', min: 0, max: 100, ticks: { callback: v => v + '%' } }, x: { reverse: true, grid: { display: false } } } }
+  });
+}
+
+load();
 </script>
 </body>
 </html>

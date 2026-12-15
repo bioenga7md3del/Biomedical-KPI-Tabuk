@@ -4,714 +4,459 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>مؤشرات الصيانة التصحيحية (CM)</title>
-
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-
+<link href="theme.css" rel="stylesheet">
 <style>
-:root {
---primary: #1e3a8a; --primary-2: #2563eb; --bg: #eef2f7; --surface: #fff; --text: #0f172a;
---muted: #64748b; --line: #e2e8f0; --green: #16a34a; --yellow: #d99e04; --red: #dc2626;
---purple: #7c3aed; --orange: #ea580c; --cyan: #0891b2;
-}
-* { box-sizing: border-box; outline: none; text-decoration: none; }
-body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 60px; }
-
-.header { background: var(--surface); padding: .8rem 2rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 12px rgba(15,23,42,.05); gap: 12px; flex-wrap: wrap; }
-.logo-img { height: 58px; object-fit: contain; }
-.header-titles { display: flex; align-items: center; gap: 14px; }
-.header-titles h1 { margin: 0; font-size: 1.3rem; color: var(--primary); font-weight: 800; }
-.header-titles p { margin: 2px 0 0; font-size: .95rem; color: var(--red); font-weight: 700; }
-.header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.update-freq { margin: 2px 0 0; font-size: .78rem; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 5px; }
-.btn-action { background: #f1f5f9; color: var(--text); border: 1px solid #cbd5e1; padding: 9px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-family: 'Tajawal'; transition: .2s; font-size: .88rem; }
-.btn-action:hover { background: #e2e8f0; transform: translateY(-1px); }
-.btn-primary { background: var(--red); color: #fff; border: none; }
-.btn-primary:hover { background: #b91c1c; box-shadow: 0 4px 12px rgba(220,38,38,.3); }
-.status-badge { padding: 6px 12px; border-radius: 99px; font-size: .85rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-.st-loading { background: #e0f2fe; color: #0284c7; }
-.st-success { background: #dcfce7; color: #16a34a; }
-.st-error { background: #fee2e2; color: #dc2626; }
-
-.container { max-width: 1600px; margin: 1.5rem auto; padding: 0 1.5rem; }
-
-.hero { background: linear-gradient(120deg, #7f1d1d 0%, #b91c1c 40%, #1e3a8a 100%); color: #fff; border-radius: 18px; padding: 1.6rem 2rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(127,29,29,.25); margin-bottom: 1.25rem; position: relative; overflow: hidden; }
-.hero::after { content: ''; position: absolute; left: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.07); }
-.hero h2 { margin: 0 0 6px; font-size: 1.5rem; font-weight: 800; }
-.hero p { margin: 0; opacity: .85; font-size: .95rem; }
-.hero-stats { display: flex; gap: 2rem; flex-wrap: wrap; position: relative; z-index: 1; }
-.hero-stat { text-align: center; }
-.hero-stat b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.1; }
-.hero-stat span { font-size: .82rem; opacity: .85; font-weight: 700; }
-
-.grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
-.kpi-card { background: var(--surface); padding: 1.1rem 1.3rem; border-radius: 14px; box-shadow: 0 2px 8px rgba(15,23,42,.05); border: 1px solid var(--line); display: flex; align-items: center; gap: 14px; transition: .2s; }
-.kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(15,23,42,.09); }
-.kpi-ico { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
-.kpi-label { font-size: .85rem; color: var(--muted); font-weight: 700; }
-.kpi-val { font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
-.kpi-sub { font-size: .75rem; color: var(--muted); font-weight: 600; }
-.kpi-trend { font-size: .72rem; font-weight: 700; margin-top: 3px; color: var(--muted); }
-.kpi-trend .up-bad, .kpi-trend .down-bad { color: #dc2626; } .kpi-trend .up-good, .kpi-trend .down-good { color: #16a34a; }
-
-.filters { background: var(--surface); border-radius: 14px; border: 1px solid var(--line); padding: 1.1rem 1.3rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
-.filters-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-.filters-head h3 { margin: 0; font-size: 1rem; color: var(--primary); }
-.filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-.fg { display: flex; flex-direction: column; gap: 5px; }
-.fg label { font-weight: 700; color: #475569; font-size: .8rem; }
-.fg select, .fg input { padding: .6rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Tajawal'; font-size: .92rem; background: #f8fafc; color: var(--text); font-weight: 600; width: 100%; }
-.fg select:focus, .fg input:focus { border-color: var(--primary-2); background: #fff; }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.chip { border: 1px solid #cbd5e1; background: #fff; color: #334155; padding: 6px 14px; border-radius: 999px; font-family: 'Tajawal'; font-weight: 700; font-size: .82rem; cursor: pointer; transition: .15s; }
-.chip:hover { border-color: var(--primary-2); color: var(--primary-2); }
-.chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
-.active-filters { margin-top: 10px; font-size: .82rem; color: var(--muted); font-weight: 700; }
-
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-.chart-card { background: var(--surface); border-radius: 14px; border: 1px solid var(--line); padding: 1.1rem 1.2rem; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
-.chart-card.wide { grid-column: 1 / -1; }
-.chart-card h4 { margin: 0 0 10px; font-size: .95rem; color: #334155; display: flex; align-items: center; gap: 8px; }
-.chart-box { position: relative; height: 270px; }
-
-.panel { background: var(--surface); border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 4px 20px rgba(15,23,42,.04); margin-bottom: 1.75rem; overflow: hidden; }
-.panel-head { padding: 1rem 1.3rem; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
-.panel-title { display: flex; align-items: center; gap: 12px; }
-.panel-title .pi { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: #fff; }
-.panel-title h3 { margin: 0; font-size: 1.15rem; font-weight: 800; }
-.panel-title small { color: var(--muted); font-weight: 600; font-size: .8rem; }
-.count-pill { background: #eff6ff; color: var(--primary-2); font-weight: 800; padding: 3px 12px; border-radius: 999px; font-size: .85rem; margin-right: 6px; }
-.panel-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.table-search { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Tajawal'; width: 220px; font-size: .88rem; background: #f8fafc; }
-.table-search:focus { border-color: var(--primary-2); background: #fff; }
-.tp-red { border-top: 4px solid var(--red); } .tp-purple { border-top: 4px solid var(--purple); } .tp-blue { border-top: 4px solid var(--primary-2); } .tp-cyan { border-top: 4px solid var(--cyan); } .tp-orange { border-top: 4px solid var(--orange); }
-
-.table-wrap { overflow-x: auto; max-height: 560px; overflow-y: auto; }
-table { width: 100%; border-collapse: collapse; text-align: right; }
-th { background: #f8fafc; color: #475569; padding: 13px 12px; border-bottom: 2px solid #cbd5e1; position: sticky; top: 0; z-index: 5; font-weight: 800; font-size: .82rem; white-space: nowrap; cursor: pointer; user-select: none; }
-th:hover { background: #eef2f7; }
-th .si { opacity: .35; margin-right: 4px; font-size: .7rem; }
-th.sorted .si { opacity: 1; color: var(--primary-2); }
-td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; font-size: .87rem; }
-tbody tr:hover { background: #f0f9ff; }
-.rowbar { box-shadow: inset -4px 0 0 var(--bar, transparent); }
-.empty { text-align: center; padding: 30px; color: var(--muted); font-weight: 700; }
-
-.badge { padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: .78rem; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.age-green { background: #dcfce7; color: #166534; } .age-yellow { background: #fef08a; color: #854d0e; } .age-red { background: #fee2e2; color: #991b1b; }
-.st-Active { background: #fee2e2; color: #991b1b; } .st-Assigned { background: #dbeafe; color: #1d4ed8; } .st-Pending { background: #ede9fe; color: #6d28d9; } .st-Approved { background: #dcfce7; color: #166534; } .st-other { background: #e2e8f0; color: #334155; }
-.val-danger { color: #dc2626; font-weight: 800; background: #fee2e2; padding: 2px 8px; border-radius: 4px; }
-.val-good { color: #16a34a; font-weight: 700; }
-.pbar { position: relative; width: 110px; height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 8px; }
-.pbar i { position: absolute; right: 0; top: 0; bottom: 0; border-radius: 99px; }
-
-.dev-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: .8rem 1.3rem; border-bottom: 1px solid var(--line); background: #f8fafc; }
-.legend { margin-right: auto; font-size: .78rem; color: var(--muted); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
-.lg { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid #cbd5e1; margin-right: 8px; }
-.lg-w { background: #fff; } .lg-y { background: #fef08a; } .lg-r { background: #fecaca; }
-tbody tr.rw-y { background: #fef9c3; } tbody tr.rw-r { background: #fee2e2; }
-tbody tr.rw-y:hover, tbody tr.rw-r:hover { filter: brightness(.96); }
-.print-only { display: none; }
-#tActive td, #tActive th { padding-top: 8px; padding-bottom: 8px; }
-@media print {
-@page { size: A4 landscape; margin: 10mm; }
-body { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff; }
-body.pd .header, body.pd #emptyState, body.pd #dashboard > :not(#pDevices), body.pd .noprint { display: none !important; }
-body.pd .container { margin: 0; padding: 0; max-width: 100%; }
-body.pd .panel { border: none; box-shadow: none; }
-body.pd .table-wrap { max-height: none; overflow: visible; }
-body.pd .print-only { display: block; padding: 6px 4px 10px; font-weight: 700; font-size: .85rem; color: #334155; }
-body.pd th { position: static; cursor: default; }
-body.pd td, body.pd th { font-size: 9.5pt; padding: 4px 8px; border: 1px solid #cbd5e1; }
-body.pd tr { page-break-inside: avoid; }
-}
-#emptyState { text-align: center; padding: 6rem 1rem; color: #94a3b8; }
-
-@media (max-width: 700px) { .header { padding: .7rem 1rem; } .container { padding: 0 .8rem; } .hero { padding: 1.2rem; } .charts { grid-template-columns: 1fr; } }
+.risk-card { padding: 16px 18px; border-top: 3px solid var(--rc); }
+.risk-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.risk-head h3 { margin: 0; font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.risk-head .share { font-size: .8rem; color: var(--muted); font-weight: 700; }
+.risk-head .share b { color: var(--ink); font-size: 1.15rem; margin-inline-end: 4px; }
+.risk-ex { font-size: .74rem; color: var(--muted); font-weight: 600; margin: -6px 0 12px; }
+.metric { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-top: 1px dashed var(--line); align-items: center; }
+.metric .ml { font-size: .82rem; font-weight: 700; color: var(--ink-2); }
+.metric .mt { font-size: .72rem; color: var(--muted); font-weight: 600; }
+.metric .mv { font-size: 1.05rem; font-weight: 800; text-align: end; font-variant-numeric: tabular-nums; grid-row: span 2; }
+.metric .bar { grid-column: 1 / -1; height: 5px; border-radius: 9px; background: var(--line-2); position: relative; overflow: hidden; margin-top: 4px; }
+.metric .bar i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 9px; }
+.metric .bar u { position: absolute; inset-block: -2px; width: 2px; background: var(--ink-2); opacity: .5; }
+.kpi .trend { font-size: .74rem; font-weight: 700; color: var(--muted); }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
 
-<header class="header">
-<div class="header-titles">
-<img src="TabukCluster.jpeg" alt="شعار تجمع تبوك" class="logo-img" onerror="this.style.display='none'"/>
-<div>
-<h1>مؤشرات الصيانة التصحيحية (CM)</h1>
-<p id="reportMonthLabel">تقرير الصيانة التصحيحية</p>
-<p class="update-freq"><i class="fas fa-rotate"></i> <span id="lastSyncLabel">البيانات تُحدَّث تلقائياً من I-Assets</span></p>
-</div>
-</div>
-<div class="header-actions">
-<div id="statusBadge" class="status-badge st-loading"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>
-<button class="btn-action" onclick="exportAll()"><i class="fas fa-file-excel" style="color:#16a34a"></i> تصدير Excel</button>
-<button class="btn-action btn-primary" onclick="openReport()"><i class="fas fa-print"></i> طباعة التقرير</button>
-<a href="index.html" class="btn-action"><i class="fas fa-home"></i> الرئيسية</a>
-</div>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html">
+      <img src="TabukCluster.jpeg" alt="شعار تجمع تبوك الصحي" onerror="this.style.display='none'"/>
+      <div class="brand-t"><b>الإدارة الهندسية - الأجهزة الطبية</b><span>تجمع تبوك الصحي</span></div>
+    </a>
+    <nav class="nav">
+      <a href="index.html"><i class="fas fa-gauge-high"></i> لوحة القيادة</a>
+      <a href="cm_dashboard.html" class="on"><i class="fas fa-screwdriver-wrench"></i> التصحيحية</a>
+      <a href="ppm_dashboard.html"><i class="fas fa-calendar-check"></i> الوقائية</a>
+      <a href="pending_dashboard.html"><i class="fas fa-list-check"></i> المعلقة</a>
+      <a href="rooms.html"><i class="fas fa-tv"></i> الغرف</a>
+    </nav>
+    <div class="top-actions">
+      <div id="statusBadge" class="pill pill-load"><i class="fas fa-circle-notch fa-spin"></i> جاري التحميل</div>
+    </div>
+  </div>
 </header>
 
-<div class="container">
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>الصيانة التصحيحية</h1>
+      <p id="scopeLabel">بلاغات الأعطال وزمن الاستجابة والإصلاح</p>
+      <span class="sync" style="margin-top:4px"><i class="fas fa-rotate"></i> <span id="syncLabel">تُحدَّث تلقائياً من I-Assets</span></span>
+    </div>
+    <div class="head-actions no-print">
+      <button class="btn" onclick="exportXlsx()"><i class="fas fa-file-excel" style="color:var(--good)"></i> تصدير Excel</button>
+      <button class="btn" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+    </div>
+  </div>
 
-<div id="emptyState">
-<i class="fas fa-server" style="font-size:4rem; margin-bottom:1rem; color:#cbd5e1"></i>
-<h3>جاري الاتصال بالبيانات...</h3>
-<p>جاري تحميل البيانات من قاعدة البيانات...</p>
-</div>
+  <div class="filters" style="margin-bottom:16px">
+    <div class="field"><label><i class="fas fa-hospital"></i> الموقع</label><select id="fSite"><option value="">كل المواقع</option></select></div>
+    <div class="field"><label><i class="fas fa-calendar"></i> الفترة</label><select id="fPeriod"></select></div>
+    <div class="seg" id="fRisk">
+      <button data-v="" class="on">كل الأجهزة</button>
+      <button data-v="A">خطورة A</button>
+      <button data-v="B">B</button>
+      <button data-v="C">C</button>
+    </div>
+  </div>
 
-<div id="dashboard" style="display:none">
+  <div id="loading" class="loading"><i class="fas fa-circle-notch fa-spin"></i><div>جاري تحميل البيانات...</div></div>
 
-<div class="hero">
-<div>
-<h2><i class="fas fa-screwdriver-wrench"></i> أداء الصيانة التصحيحية</h2>
-<p id="heroSub">-</p>
-<div class="site-filter-row"><label for="siteFilterSel" style="font-size:.85rem;color:#64748b">فلترة حسب المواقع:</label><select id="siteFilterSel" class="trend-month-sel"><option value="">كل المواقع</option></select></div>
-</div>
-<div class="hero-stats">
-<div class="hero-stat"><b id="h-total">0</b><span>إجمالي البلاغات</span></div>
-<div class="hero-stat"><b id="h-rate">0%</b><span>نسبة الإنجاز</span></div>
-<div class="hero-stat"><b id="h-fix">0</b><span>متوسط الإصلاح (يوم)</span></div>
-</div>
-</div>
+  <div id="dash" style="display:none">
+    <!-- المؤشرات الرئيسية -->
+    <div class="grid g-4">
+      <div class="kpi" style="--k:var(--cm)"><div class="kpi-l"><i class="fas fa-clipboard-list"></i> بلاغات الأعطال</div><div class="kpi-v" id="k-total">–</div><div class="trend" id="t-total">&nbsp;</div></div>
+      <div class="kpi" style="--k:var(--brand)"><div class="kpi-l"><i class="fas fa-circle-check"></i> نسبة الإغلاق</div><div class="kpi-v" id="k-close">–</div><div class="kpi-s" id="k-close-s">&nbsp;</div></div>
+      <div class="kpi" style="--k:var(--warn)"><div class="kpi-l"><i class="fas fa-bolt"></i> متوسط الاستجابة</div><div class="kpi-v"><span id="k-resp">–</span><small>يوم</small></div><div class="trend" id="t-resp">من البلاغ إلى بدء العمل</div></div>
+      <div class="kpi" style="--k:var(--info)"><div class="kpi-l"><i class="fas fa-stopwatch"></i> متوسط الإصلاح</div><div class="kpi-v"><span id="k-fix">–</span><small>يوم</small></div><div class="trend" id="t-fix">من البلاغ إلى الإغلاق</div></div>
+      <div class="kpi" id="kc-rsla"><div class="kpi-l"><i class="fas fa-gauge"></i> استجابة ضمن المستهدف</div><div class="kpi-v" id="k-rsla">–</div><div class="kpi-bar"><i id="k-rsla-b"></i><u id="k-rsla-t"></u></div><div class="kpi-s" id="k-rsla-s">&nbsp;</div></div>
+      <div class="kpi" id="kc-fsla"><div class="kpi-l"><i class="fas fa-gauge-high"></i> إصلاح ضمن المستهدف</div><div class="kpi-v" id="k-fsla">–</div><div class="kpi-bar"><i id="k-fsla-b"></i><u id="k-fsla-t"></u></div><div class="kpi-s" id="k-fsla-s">&nbsp;</div></div>
+      <div class="kpi" id="kc-rep"><div class="kpi-l"><i class="fas fa-rotate-left"></i> أعطال متكررة</div><div class="kpi-v" id="k-rep">–</div><div class="kpi-s" id="k-rep-s">&nbsp;</div></div>
+      <div class="kpi" style="--k:var(--bad)"><div class="kpi-l"><i class="fas fa-triangle-exclamation"></i> مفتوح الآن</div><div class="kpi-v" id="k-open">–</div><div class="kpi-s" id="k-open-s">&nbsp;</div></div>
+    </div>
 
-<div class="grid-kpi">
-<div class="kpi-card"><div class="kpi-ico" style="background:#dbeafe;color:var(--primary-2)"><i class="fas fa-clipboard-list"></i></div><div><div class="kpi-label">إجمالي البلاغات</div><div class="kpi-val" id="kpi-total" style="color:var(--primary-2)">0</div><div class="kpi-sub">Total Corrective WOs</div><div class="kpi-trend" id="tr-total"></div></div></div>
-<div class="kpi-card"><div class="kpi-ico" style="background:#dcfce7;color:var(--green)"><i class="fas fa-circle-check"></i></div><div><div class="kpi-label">تم الإنجاز</div><div class="kpi-val" id="kpi-closed" style="color:var(--green)">0</div><div class="kpi-sub" id="kpi-rate-sub">Signed Off</div></div></div>
+    <!-- حسب درجة الخطورة -->
+    <div class="section"><h2><i class="fas fa-shield-heart"></i> الأداء حسب درجة خطورة الجهاز</h2><p id="slaNote"></p></div>
+    <div class="grid g-3" id="riskCards"></div>
 
-<div class="kpi-card"><div class="kpi-ico" style="background:#ffedd5;color:var(--orange)"><i class="fas fa-bolt"></i></div><div><div class="kpi-label">متوسط الاستجابة</div><div class="kpi-val" id="kpi-resp" style="color:var(--orange)">0</div><div class="kpi-sub">أيام (Fail → Start)</div><div class="kpi-trend" id="tr-resp"></div></div></div>
-<div class="kpi-card"><div class="kpi-ico" style="background:#cffafe;color:var(--cyan)"><i class="fas fa-stopwatch"></i></div><div><div class="kpi-label">متوسط الإصلاح</div><div class="kpi-val" id="kpi-fix" style="color:var(--cyan)">0</div><div class="kpi-sub">أيام (Fail → Closed)</div><div class="kpi-trend" id="tr-fix"></div></div></div>
+    <!-- الاتجاه والتوزيع -->
+    <div class="section"><h2><i class="fas fa-chart-line"></i> الاتجاه والتوزيع</h2></div>
+    <div class="grid g-2">
+      <div class="card span-all">
+        <div class="card-h"><div><h3 id="trendTitle">البلاغات المسجّلة والمغلقة والمفتوح المتراكم</h3><small id="trendSub"></small></div></div>
+        <div class="card-b"><div class="chart"><canvas id="chTrend"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>البلاغات حسب الموقع ودرجة الخطورة</h3><small>عدد البلاغات في الفترة المختارة</small></div></div>
+        <div class="card-b"><div class="chart"><canvas id="chSite"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>أكثر أنواع الأجهزة أعطالاً</h3><small>أعلى 10 أنواع حسب عدد البلاغات</small></div></div>
+        <div class="card-b"><div class="chart"><canvas id="chType"></canvas></div></div>
+      </div>
+    </div>
 
-</div>
+    <!-- الموثوقية -->
+    <div class="section"><h2><i class="fas fa-heart-pulse"></i> موثوقية الأجهزة</h2><p>الأجهزة اللي بتتعطل كتير محتاجة قرار: فحص جذري للعطل، تدريب، أو استبدال</p></div>
+    <div class="grid g-2">
+      <div class="card span-all">
+        <div class="card-h">
+          <div><h3>الوحدات الأكثر تعطلاً</h3><small>كل وحدة برقم الكونترول · MTBF = متوسط الأيام بين عطلين</small></div>
+          <div class="tbl-tools no-print"><input class="search" id="qUnits" placeholder="ابحث بالجهاز أو الكونترول أو القسم..."></div>
+        </div>
+        <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tUnits"></div></div>
+      </div>
+      <div class="card span-all">
+        <div class="card-h">
+          <div><h3>موثوقية أنواع الأجهزة</h3><small>الأنواع اللي فيها 3 وحدات متعطلة فأكثر · MTBF = الوسيط بين الوحدات</small></div>
+          <div class="tbl-tools no-print"><input class="search" id="qTypes" placeholder="ابحث بنوع الجهاز..."></div>
+        </div>
+        <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tTypes"></div></div>
+      </div>
+    </div>
 
-<div class="charts">
-<div class="chart-card wide"><h4 style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><span><i class="fas fa-chart-line" style="color:var(--primary-2)"></i> <span id="trendTitle">الاتجاه اليومي: البلاغات المسجّلة والمفتوح المتراكم</span></span><select id="trendMonthSel" class="trend-month-sel"><option value="">كل الفترة</option></select></h4><div class="chart-box"><canvas id="chTrend"></canvas></div></div>
-<div class="chart-card"><h4 id="mainChartTitle"><i class="fas fa-hospital" style="color:var(--primary-2)"></i> المواقع الأكثر تسجيلاً للأعطال</h4><div class="chart-box"><canvas id="chartMain"></canvas></div></div>
-<div class="chart-card"><h4><i class="fas fa-chart-pie" style="color:var(--yellow)"></i> أكثر الأجهزة تعطلاً (Top 10)</h4><div class="chart-box"><canvas id="chartDevices"></canvas></div></div>
+    <!-- الأداء التشغيلي -->
+    <div class="section"><h2><i class="fas fa-people-group"></i> الأداء التشغيلي</h2></div>
+    <div class="grid g-2">
+      <div class="card span-all">
+        <div class="card-h"><div><h3>تقييم المواقع</h3><small>الألوان حسب المستهدف</small></div></div>
+        <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tSites"></div></div>
+      </div>
+      <div class="card span-all">
+        <div class="card-h">
+          <div><h3>أداء الفنيين</h3><small>الفنيين اللي أغلقوا أمرين فأكثر في الفترة</small></div>
+          <div class="tbl-tools no-print"><input class="search" id="qTech" placeholder="ابحث باسم الفني..."></div>
+        </div>
+        <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tTech"></div></div>
+      </div>
+      <div class="card span-all">
+        <div class="card-h"><div><h3>أطول أوامر الإصلاح</h3><small>أعلى 20 أمر مغلق من حيث مدة الإصلاح</small></div></div>
+        <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tLong"></div></div>
+      </div>
+    </div>
 
-<div class="chart-card"><h4><i class="fas fa-user-gear" style="color:var(--green)"></i> أعلى الفنيين إنجازاً (Top 10)</h4><div class="chart-box"><canvas id="chTech"></canvas></div></div>
-</div>
-
-
-<style>
-.ind-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
-.rank-list{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
-.rank-row{display:flex;gap:10px;align-items:flex-start}
-.rank-num{flex:0 0 24px;height:24px;border-radius:50%;background:rgba(100,116,139,.12);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;color:var(--muted)}
-.rank-body{flex:1;min-width:0}
-.rank-top{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;margin-bottom:4px}
-.rank-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rank-val{color:var(--muted);flex:0 0 auto;font-weight:700;font-size:.8rem}
-.rank-bar-bg{height:6px;border-radius:4px;background:rgba(100,116,139,.12);overflow:hidden}
-.rank-bar{height:100%;border-radius:4px}
-.rank-sub{font-size:.7rem;color:var(--muted);margin-top:2px}
-.rank-empty{padding:20px;text-align:center;color:var(--muted);font-size:.85rem}
-.ind-split{display:grid;grid-template-columns:1fr 1fr}
-.ind-split h4{font-size:.8rem;margin:12px 16px 0;color:var(--muted)}
-.panel-wide{grid-column:1/-1}
-.table-scroll{overflow-x:auto;padding:10px 16px 16px}
-.sort-table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
-.sort-table th{position:sticky;top:0;background:var(--card-bg,#fff);cursor:pointer;user-select:none;text-align:right;padding:8px 10px;border-bottom:2px solid var(--border,#e5e7eb);font-weight:700}
-.sort-table td{padding:7px 10px;border-bottom:1px solid var(--border,#eef0f2)}
-.sort-table tbody tr:hover{background:rgba(59,130,246,.06)}
-.trend-month-sel{padding:5px 10px;border-radius:8px;border:1px solid var(--border,#e5e7eb);font-family:inherit;font-size:13px;background:#fff;color:inherit}
-.tbl-filter-row{padding:0 16px 12px}
-.tbl-filter-input{width:100%;max-width:280px;padding:7px 12px;border:1px solid #e2e8f0;border-radius:8px;font-family:inherit;font-size:13px}
-.tbl-filter-input:focus{outline:none;border-color:#7c3aed}
-.site-filter-row{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-</style>
-<div class="ind-grid">
-<div class="panel panel-wide tp-blue"><div class="panel-head"><div class="panel-title"><div class="pi" style="background:var(--blue,#3b82f6)"><i class="fas fa-screwdriver-wrench"></i></div><div><h3>الأجهزة الأكثر صيانة</h3><small>الأجهزة الأكثر تكرارًا في عدد أوامر الشغل</small></div></div></div><div class="table-scroll"><div id="tbl-device-count"></div></div></div>
-<div class="panel panel-wide tp-cyan"><div class="panel-head"><div class="panel-title"><div class="pi" style="background:var(--cyan,#06b6d4)"><i class="fas fa-hourglass-half"></i></div><div><h3>الأجهزة الأكثر تعطلاً (وقتًا)</h3><small>إجمالي أيام التوقف عن العمل لكل جهاز</small></div></div></div><div class="table-scroll"><div id="tbl-device-downtime"></div></div></div>
-<div class="panel panel-wide tp-orange"><div class="panel-head"><div class="panel-title"><div class="pi" style="background:var(--orange)"><i class="fas fa-rotate"></i></div><div><h3>الوحدات المتكررة الأعطال</h3><small>Lemons - وحدات (حسب الكونترول نمبر) تعطلت مرتين فأكثر</small></div></div></div><div class="table-scroll"><div id="tbl-serial"></div></div></div>
-<div class="panel panel-wide tp-red"><div class="panel-head"><div class="panel-title"><div class="pi" style="background:var(--red)"><i class="fas fa-stopwatch"></i></div><div><h3>أطول أوامر الشغل المنفردة (أعلى 20)</h3><small>أعلى 20 أوامر شغل من حيث مدة الإصلاح</small></div></div></div><div class="table-scroll"><div id="tbl-longest"></div></div></div>
-<div class="panel panel-wide tp-blue"><div class="panel-head"><div class="panel-title"><div class="pi" style="background:var(--blue,#3b82f6)"><i class="fas fa-map-marker-alt"></i></div><div><h3>تقييم المواقع</h3><small>متوسط الاستجابة والإصلاح ونسبة الإنجاز لكل موقع</small></div></div></div><div class="table-scroll"><div id="tbl-site"></div></div></div>
-<div class="panel panel-wide tp-purple"><div class="panel-head"><div class="panel-title"><div class="pi" style="background:var(--purple)"><i class="fas fa-user-gear"></i></div><div><h3>أداء الفنيين</h3><small>متوسط مدة الإصلاح وعدد الأوامر ونسبة الإنجاز لكل فني</small></div></div></div><div class="tbl-filter-row"><input type="text" id="techNameFilter" oninput="applyTechFilter()" placeholder="ابحث باسم الفني..." class="tbl-filter-input"></div><div class="table-scroll"><div id="tbl-tech"></div></div></div>
-</div>
-</div>
-</div>
+    <div class="footer">إدارة الصيانة - قسم الأجهزة الطبية | تجمع تبوك الصحي</div>
+  </div>
+</main>
 
 <script type="module">
-import { db } from "./firebase-init.js";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
-const IN_PROGRESS = ['pending for approval', 'approved'];
-let RAW_DATA = [];
-let VIEW = [];
-let QUICK = null;
-let SITE_FILTER = '';
-const charts = {};
+import { normCm, markRepeats, cmSummary, unitStats, typeStats, groupBy, monthKey, monthName, monthShort, MONTHS_AR,
+  SLA, SLA_TARGET, REPEAT_WINDOW, DAY, fmtInt, fmt1, fmtPct, esc, tone, cell, riskTag, sortTable, shortSite,
+  chartDefaults, COLORS } from "./kpi.js";
+
 const $ = id => document.getElementById(id);
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-const DAY = 86400000;
-window.addEventListener('DOMContentLoaded', async () => {
-const badge = $('statusBadge');
-try {
-RAW_DATA = [];
-const loaded = await loadMaintenanceRows('cm');
-const STALE = loaded.stale;
-if (loaded.meta) {
-const syncTxt = fmtSync(loaded.meta.updatedAt); if (syncTxt) $('lastSyncLabel').textContent = syncTxt;
-loaded.rows.forEach(o => RAW_DATA.push(buildCmRow(o)));
-}
-if (RAW_DATA.length === 0) {
-badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-times"></i> لا توجد بيانات';
-} else {
-if (STALE) { badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> نسخة محفوظة (' + RAW_DATA.length + ' بلاغ) - تعذر التحديث'; }
-else { badge.className = 'status-badge st-success'; badge.innerHTML = '<i class="fas fa-check"></i> متصل (' + RAW_DATA.length + ' بلاغ)'; }
-$('emptyState').style.display = 'none';
-$('dashboard').style.display = 'block';
-setReportLabel();
-populateSiteFilter();
-updateDashboard();
-}
-} catch (e) {
-console.error(e);
-badge.className = 'status-badge st-error'; badge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال، <a href="javascript:location.reload()" style="color:inherit;text-decoration:underline">أعد المحاولة</a>';
-}
-});
-
-function buildCmRow(o) {
-const status = String(o.status || '').trim();
-const isClosed = !['active', 'assigned'].includes(status.toLowerCase());
-const dFail = parseDate(o.dFail);
-const dStart = parseDate(o.dStart);
-const dSign = parseDate(o.dSign);
-let resp = null, fix = null;
-if (dFail && dStart) resp = (dStart - dFail) / DAY;
-if (dFail && dSign && isClosed) fix = (dSign - dFail) / DAY;
-const row = {
-type: 'CM',
-id: o.id || '-',
-site: o.site || 'Unknown',
-dept: o.dept || '-',
-device: o.device || 'Device',
-serial: o.serial || '',
-controlNo: o.controlNo || '',
-tech: o.tech || 'Unknown',
-status: status,
-isOpen: !isClosed,
-dFail: dFail,
-dSign: (isClosed && dSign && !isNaN(dSign.getTime())) ? dSign : null,
-resp: resp > 0 ? resp : 0,
-fix: fix > 0 ? fix : 0,
-cls: String(o.cls || '').trim()
+let ALL = [];
+const F = { site: '', period: '', risk: '' };
+const charts = {};
+const tblState = {
+  units: { key: 'n', dir: 'desc', limit: 60 }, types: { key: 'failures', dir: 'desc', limit: 40 },
+  sites: { key: 't', dir: 'desc' }, tech: { key: 'n', dir: 'desc' }, long: { key: 'fix', dir: 'desc', limit: 20 }
 };
-row.age = (row.isOpen && dFail) ? Math.max(0, Math.floor((Date.now() - dFail.getTime()) / DAY)) : 0;
-row.group = !row.isOpen ? 0 : (IN_PROGRESS.includes(status.toLowerCase()) ? 2 : 1);
-row.ageCls = row.age <= 5 ? 'w' : (row.age <= 30 ? 'y' : 'r');
-row._search = [row.id, row.device, row.serial, row.tech, row.site, row.dept].join(' ').toLowerCase();
-return row;
+let CUR = null;   // آخر حسابات للتصدير
+
+async function init() {
+  const badge = $('statusBadge');
+  try {
+    const loaded = await loadMaintenanceRows('cm');
+    ALL = markRepeats(loaded.rows.map(normCm));
+    if (!ALL.length) { setBadge('err', 'fa-circle-xmark', 'لا توجد بيانات'); $('loading').innerHTML = '<div>لا توجد بيانات</div>'; return; }
+    const sync = loaded.meta && fmtSync(loaded.meta.updatedAt); if (sync) $('syncLabel').textContent = sync;
+    if (loaded.stale) setBadge('err', 'fa-triangle-exclamation', 'نسخة محفوظة (' + fmtInt(ALL.length) + ')');
+    else setBadge('ok', 'fa-circle-check', fmtInt(ALL.length) + ' بلاغ');
+    setupFilters();
+    $('loading').style.display = 'none'; $('dash').style.display = 'block';
+    update();
+  } catch (e) {
+    console.error(e);
+    setBadge('err', 'fa-triangle-exclamation', 'تعذر الاتصال');
+    $('loading').innerHTML = '<i class="fas fa-plug-circle-xmark"></i><div>تعذر تحميل البيانات. <a href="javascript:location.reload()" style="color:var(--brand-600);font-weight:800">أعد المحاولة</a></div>';
+  }
+}
+function setBadge(kind, icon, text) { const b = $('statusBadge'); b.className = 'pill pill-' + kind; b.innerHTML = '<i class="fas ' + icon + '"></i> ' + text; }
+
+function setupFilters() {
+  const sites = [...new Set(ALL.map(r => r.site))].sort((a, b) => a.localeCompare(b, 'ar'));
+  $('fSite').innerHTML = '<option value="">كل المواقع</option>' + sites.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+  const months = [...new Set(ALL.filter(r => r.dFail).map(r => monthKey(r.dFail)))].sort().reverse();
+  $('fPeriod').innerHTML = '<option value="">كل الفترة</option><option value="last90">آخر 90 يوم</option>' + months.map(k => '<option value="' + k + '">' + monthName(k) + '</option>').join('');
+  $('fSite').onchange = e => { F.site = e.target.value; update(); };
+  $('fPeriod').onchange = e => { F.period = e.target.value; update(); };
+  $('fRisk').querySelectorAll('button').forEach(b => b.onclick = () => {
+    $('fRisk').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    F.risk = b.dataset.v; update();
+  });
+  [['qUnits', renderUnits], ['qTypes', renderTypes], ['qTech', renderTech]].forEach(([id, fn]) => $(id).oninput = () => fn());
 }
 
-function parseDate(v) {
-if (!v) return null;
-if (v instanceof Date) return v;
-const s = String(v).trim();
-if (s === '-' || s === '') return null;
-if (/^\d{4}-\d{2}-\d{2}/.test(s)) return new Date(s.replace(' ', 'T'));
-const parts = s.split(' ')[0].split(/[\/\-\.]/);
-if (parts.length >= 3) {
-const p0 = parseInt(parts[0]), p1 = parseInt(parts[1]) - 1, p2 = parseInt(parts[2]);
-if (p0 > 1900) return new Date(p0, p1, p2);
-return new Date(p2, p1, p0);
+function inPeriod(r) {
+  if (!F.period) return true;
+  if (!r.dFail) return false;
+  if (F.period === 'last90') return (Date.now() - r.dFail) / DAY <= 90;
+  return monthKey(r.dFail) === F.period;
 }
-return null;
+function filtered(ignoreRisk = false) {
+  return ALL.filter(r => (!F.site || r.site === F.site) && (ignoreRisk || !F.risk || r.risk === F.risk) && inPeriod(r));
 }
 
-function avg(arr, k) { return arr.length ? arr.reduce((a, b) => a + b[k], 0) / arr.length : null; }
-function f1(v) { return v == null ? '-' : v.toFixed(1); }
+function update() {
+  const rows = filtered();
+  const s = cmSummary(rows);
+  const units = unitStats(rows);
+  CUR = { rows, s, units, types: typeStats(units) };
 
-function populateSiteFilter() {
-var sel = document.getElementById('siteFilterSel');
-if (!sel) return;
-var sites = {};
-RAW_DATA.forEach(function (r) { if (r.site) sites[r.site] = true; });
-var names = Object.keys(sites).sort(function (a, b) { return String(a).localeCompare(String(b), 'ar'); });
-sel.innerHTML = '<option value="">كل المواقع</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
-sel.onchange = function () { SITE_FILTER = sel.value; updateDashboard(); };
+  const dates = rows.map(r => r.dFail).filter(Boolean).map(d => +d);
+  const range = dates.length ? monthName(monthKey(new Date(Math.min(...dates)))) + (monthKey(new Date(Math.min(...dates))) !== monthKey(new Date(Math.max(...dates))) ? ' – ' + monthName(monthKey(new Date(Math.max(...dates)))) : '') : '';
+  $('scopeLabel').textContent = [F.site || 'كل المواقع', F.risk ? 'أجهزة خطورة ' + F.risk : null, range].filter(Boolean).join(' · ');
+
+  $('k-total').textContent = fmtInt(s.total);
+  $('k-close').textContent = fmtPct(s.closedRate);
+  $('k-close-s').textContent = fmtInt(s.closed) + ' مغلق · ' + fmtInt(s.approval) + ' بانتظار الاعتماد';
+  $('k-resp').textContent = fmt1(s.resp);
+  $('k-fix').textContent = fmt1(s.fix);
+  setTarget('rsla', s.respSla, 'زمن الاستجابة حسب خطورة الجهاز');
+  setTarget('fsla', s.fixSla, 'زمن الإصلاح حسب خطورة الجهاز');
+  $('k-rep').textContent = fmtPct(s.repeatRate);
+  const rt = tone(s.repeatRate, 15, 25, false); $('kc-rep').style.setProperty('--k', 'var(--' + (rt === 'na' ? 'brand' : rt) + ')');
+  $('k-rep-s').textContent = fmtInt(s.repeat) + ' عطل تكرر خلال ' + REPEAT_WINDOW + ' يوم لنفس الجهاز';
+  $('k-open').textContent = fmtInt(s.open + s.spare);
+  $('k-open-s').textContent = fmtInt(s.spare) + ' بانتظار قطع غيار';
+  monthCompare();
+
+  $('slaNote').textContent = 'الزمن المستهدف: A استجابة حتى ' + SLA.A.resp + ' يوم وإصلاح حتى ' + SLA.A.fix + ' · B حتى ' + SLA.B.resp + ' و ' + SLA.B.fix + ' · C حتى ' + SLA.C.resp + ' و ' + SLA.C.fix + ' أيام';
+  renderRisk();
+  renderCharts(rows);
+  renderUnits(); renderTypes(); renderSites(rows); renderTech(); renderLong(rows);
 }
 
-const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-// يقارن من أول الشهر الحالي حتى اليوم بنفس الأيام من الشهر السابق (مقارنة عادلة لشهر لم يكتمل)
-function renderMonthCompare(data) {
+function setTarget(id, v, sub) {
+  $('k-' + id).textContent = fmtPct(v);
+  $('k-' + id + '-b').style.width = Math.min(100, v || 0) + '%';
+  $('k-' + id + '-t').style.insetInlineStart = SLA_TARGET + '%';
+  const t = tone(v, SLA_TARGET, SLA_TARGET - 15);
+  $('kc-' + id).style.setProperty('--k', 'var(--' + (t === 'na' ? 'brand' : t) + ')');
+  $('k-' + id + '-s').textContent = sub + ' · المستهدف ' + SLA_TARGET + '%';
+}
+
+// يقارن من أول الشهر الحالي حتى اليوم بنفس الأيام من الشهر السابق
+function monthCompare() {
+  const set = (id, h) => { $(id).innerHTML = h; };
+  if (F.period && F.period !== monthKey(new Date())) { set('t-total', '&nbsp;'); set('t-resp', 'من البلاغ إلى بدء العمل'); set('t-fix', 'من البلاغ إلى الإغلاق'); return; }
   const now = new Date();
   const curStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const prevEnd = new Date(prevStart.getFullYear(), prevStart.getMonth(), Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth(), 0).getDate()), 23, 59, 59);
-  const cur = data.filter(r => r.dFail && r.dFail >= curStart && r.dFail <= now);
-  const prev = data.filter(r => r.dFail && r.dFail >= prevStart && r.dFail <= prevEnd);
-  const prevName = MONTHS_AR[prevStart.getMonth()];
-  const set = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
-  if (!prev.length) { ['tr-total', 'tr-resp', 'tr-fix'].forEach(id => set(id, '')); return; }
-  // lowerIsBetter: انخفاض القيمة تحسّن (للأيام وعدد الأعطال)
-  const delta = (c, p, unit, lowerIsBetter) => {
-    if (c == null || p == null) return '';
-    if (Math.abs(c - p) < 0.05 || (unit === '%' && p && Math.round(Math.abs(c - p) / p * 100) === 0)) return '<span>= مثل نفس الفترة من ' + prevName + '</span>';
-    const up = c > p;
-    const cls = up ? (lowerIsBetter ? 'up-bad' : 'up-good') : (lowerIsBetter ? 'down-good' : 'down-bad');
-    const txt = unit === '%' ? Math.abs(Math.round((c - p) / p * 100)) + '%' : Math.abs(c - p).toFixed(1) + ' ' + unit;
-    return '<span class="' + cls + '">' + (up ? '▲ ' : '▼ ') + txt + '</span> عن نفس الفترة من ' + prevName;
+  const base = ALL.filter(r => (!F.site || r.site === F.site) && (!F.risk || r.risk === F.risk));
+  const cur = cmSummary(base.filter(r => r.dFail && r.dFail >= curStart && r.dFail <= now));
+  const prev = cmSummary(base.filter(r => r.dFail && r.dFail >= prevStart && r.dFail <= prevEnd));
+  const pn = MONTHS_AR[prevStart.getMonth()];
+  const d = (c, p, unit) => {
+    if (c == null || p == null || !p) return '';
+    if (Math.abs(c - p) < 0.05) return '= مثل نفس الفترة من ' + pn;
+    const up = c > p, txt = unit === '%' ? Math.abs(Math.round((c - p) / p * 100)) + '%' : fmt1(Math.abs(c - p)) + ' يوم';
+    return '<span class="' + (up ? 'delta-bad' : 'delta-good') + '">' + (up ? '▲ ' : '▼ ') + txt + '</span> عن نفس الفترة من ' + pn;
   };
-  set('tr-total', 'هذا الشهر ' + cur.length + ' · ' + delta(cur.length, prev.length, '%', true));
-  const cc = cur.filter(r => !r.isOpen), pc = prev.filter(r => !r.isOpen);
-  set('tr-resp', delta(avg(cc, 'resp'), avg(pc, 'resp'), 'يوم', true));
-  set('tr-fix', delta(avg(cc, 'fix'), avg(pc, 'fix'), 'يوم', true));
+  set('t-total', 'هذا الشهر ' + fmtInt(cur.total) + ' · ' + d(cur.total, prev.total, '%'));
+  set('t-resp', d(cur.resp, prev.resp, 'd') || 'من البلاغ إلى بدء العمل');
+  set('t-fix', d(cur.fix, prev.fix, 'd') || 'من البلاغ إلى الإغلاق');
 }
 
-function updateDashboard() {
-const data = SITE_FILTER ? RAW_DATA.filter(function (r) { return r.site === SITE_FILTER; }) : RAW_DATA;
-VIEW = data;
-const total = data.length;
-const closedArr = data.filter(x => !x.isOpen);
-const closed = closedArr.length;
-const active = data.filter(x => x.group === 1).length;
-const prog = data.filter(x => x.group === 2).length;
-const late = data.filter(x => x.isOpen && x.age > 7).length;
-const rate = total ? Math.round(closed / total * 100) : 0;
-const aR = avg(closedArr, 'resp'), aF = avg(closedArr, 'fix');
-
-$('kpi-total').textContent = total;
-$('kpi-closed').textContent = closed;
-$('kpi-rate-sub').textContent = 'نسبة الإنجاز ' + rate + '%';
-$('kpi-resp').textContent = f1(aR);
-$('kpi-fix').textContent = f1(aF);
-$('h-total').textContent = total;
-$('h-rate').textContent = rate + '%';
-$('h-fix').textContent = f1(aF);
-$('heroSub').textContent = 'المعروض ' + total + ' بلاغ من أصل ' + RAW_DATA.length + (SITE_FILTER ? ' - ' + SITE_FILTER : '') + (REPORT_LABEL ? ' - ' + REPORT_LABEL : '');
-
-
-renderCharts(data);
-renderIndicators(data);
-renderMonthCompare(data);
-}
-
-
-
-// ============ Charts ============
-function draw(id, cfg) {
-if (charts[id]) charts[id].destroy();
-charts[id] = new Chart($(id), cfg);
-}
-function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-
-function renderCharts(data) {
-Chart.defaults.font.family = 'Tajawal'; Chart.defaults.font.weight = '600';
-const siteVal = 'All';
-
-renderTrendChart(data, '');
-populateTrendMonths(data);
-
-// main (site or dept)
-const groupBy = siteVal === 'All' ? 'site' : 'dept';
-$('mainChartTitle').innerHTML = siteVal === 'All' ? '<i class="fas fa-hospital" style="color:#2563eb"></i> المواقع الأكثر تسجيلاً للأعطال' : '<i class="fas fa-building" style="color:#2563eb"></i> الأقسام الأكثر طلباً للأعطال في ' + esc(siteVal);
-const cnt = {};
-data.forEach(r => { const k = r[groupBy]; if (!cnt[k]) cnt[k] = { c: 0, o: 0 }; if (r.isOpen) cnt[k].o++; else cnt[k].c++; });
-const top = Object.entries(cnt).sort((a, b) => (b[1].c + b[1].o) - (a[1].c + a[1].o)).slice(0, 10);
-draw('chartMain', {
-type: 'bar',
-data: { labels: top.map(x => x[0].length > 24 ? x[0].substring(0, 24) + '…' : x[0]), datasets: [
-{ label: 'إجمالي البلاغات', data: top.map(x => x[1].c + x[1].o), backgroundColor: '#1e3a8a', borderRadius: 4 }
-] },
-options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
-});
-
-// devices
-const dg = {};
-data.forEach(r => { const n = String(r.device).split('(')[0].trim(); dg[n] = (dg[n] || 0) + 1; });
-const dt = Object.entries(dg).sort((a, b) => b[1] - a[1]).slice(0, 10);
-draw('chartDevices', {
-type: 'doughnut',
-data: { labels: dt.map(x => x[0]), datasets: [{ data: dt.map(x => x[1]), backgroundColor: ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#d946ef'], borderWidth: 2, borderColor: '#fff' }] },
-options: { responsive: true, maintainAspectRatio: false, cutout: '55%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } } } }
-});
-
-// technicians (closed)
-const tg = {};
-data.filter(r => !r.isOpen).forEach(r => { tg[r.tech] = (tg[r.tech] || 0) + 1; });
-const tt = Object.entries(tg).sort((a, b) => b[1] - a[1]).slice(0, 10);
-draw('chTech', {
-type: 'bar',
-data: { labels: tt.map(x => x[0].length > 22 ? x[0].substring(0, 22) + '…' : x[0]), datasets: [{ label: 'بلاغات منجزة', data: tt.map(x => x[1]), backgroundColor: '#16a34a', borderRadius: 4 }] },
-options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
-});
-}
-
-// ============ Tables ============
-const SORTS = {};
-
-function groupStats(data, key) {
-const g = {};
-data.forEach(r => {
-const k = r[key];
-if (!g[k]) g[k] = { name: k, t: 0, c: 0, o: 0, rs: 0, fs: 0, n: 0 };
-const x = g[k]; x.t++;
-if (r.isOpen) x.o++; else { x.c++; x.rs += r.resp; x.fs += r.fix; x.n++; }
-});
-return Object.values(g).map(x => { x.rate = x.t ? Math.round(x.c / x.t * 100) : 0; x.ar = x.n ? x.rs / x.n : null; x.af = x.n ? x.fs / x.n : null; return x; });
-}
-
-function fmtDays(n) {
-  if (n === null || n === undefined || isNaN(n)) return '-';
-  var v = Math.round(n * 10) / 10;
-  return v.toLocaleString('en-US') + ' يوم';
-}
-
-function renderRankList(id, items) {
-  var el = document.getElementById(id);
-  if (!el) return;
-  if (!items.length) { el.innerHTML = '<div class="rank-empty">لا توجد بيانات كافية</div>'; return; }
-  var max = 0;
-  items.forEach(function (x) { if (x.value > max) max = x.value; });
-  if (!max) max = 1;
-  el.innerHTML = items.map(function (x, i) {
-    var pct = Math.max(4, Math.round(x.value / max * 100));
-    return '<div class="rank-row"><div class="rank-num">' + (i + 1) + '</div><div class="rank-body">' +
-      '<div class="rank-top"><span class="rank-name">' + esc(x.name) + '</span><span class="rank-val">' + esc(x.valueLabel) + '</span></div>' +
-      '<div class="rank-bar-bg"><div class="rank-bar" style="width:' + pct + '%;background:' + (x.color || 'var(--blue,#3b82f6)') + '"></div></div>' +
-      (x.sub ? '<div class="rank-sub">' + esc(x.sub) + '</div>' : '') +
-      '</div></div>';
+function renderRisk() {
+  const base = filtered(true);
+  const total = base.length;
+  const ex = { A: 'أجهزة التنفس والتخدير والأشعة والمختبر', B: 'الغسيل الكلوي والمراقبة والتعقيم', C: 'الأسرّة والكراسي والموازين والمضخات' };
+  const color = { A: 'var(--risk-a)', B: 'var(--risk-b)', C: 'var(--risk-c)' };
+  $('riskCards').innerHTML = ['A', 'B', 'C'].map(k => {
+    const rows = base.filter(r => r.risk === k), s = cmSummary(rows), t = SLA[k];
+    const dim = F.risk && F.risk !== k ? ' style="opacity:.45"' : '';
+    const metric = (label, target, val, valTxt, slaPct) => {
+      const tn = tone(slaPct, SLA_TARGET, SLA_TARGET - 15);
+      return '<div class="metric"><span class="ml">' + label + '</span><span class="mv c-' + (tn === 'na' ? 'muted' : tn) + '">' + fmtPct(slaPct) + '</span>' +
+        '<span class="mt">المتوسط ' + valTxt + ' يوم · المستهدف حتى ' + target + '</span>' +
+        '<div class="bar"><i style="width:' + Math.min(100, slaPct || 0) + '%;background:var(--' + (tn === 'na' ? 'line' : tn) + ')"></i><u style="inset-inline-start:' + SLA_TARGET + '%"></u></div></div>';
+    };
+    return '<div class="card risk-card" style="--rc:' + color[k] + '"' + dim + '>' +
+      '<div class="risk-head"><h3>' + riskTag(k) + ' ' + t.label + '</h3><span class="share"><b>' + fmtInt(s.total) + '</b>بلاغ · ' + fmtPct(total ? s.total / total * 100 : null) + '</span></div>' +
+      '<div class="risk-ex">' + ex[k] + '</div>' +
+      metric('استجابة ضمن المستهدف', t.resp, s.resp, fmt1(s.resp), s.respSla) +
+      metric('إصلاح ضمن المستهدف', t.fix, s.fix, fmt1(s.fix), s.fixSla) +
+      '<div class="metric"><span class="ml">أعطال متكررة</span><span class="mv c-' + tone(s.repeatRate, 15, 25, false).replace('na', 'muted') + '">' + fmtPct(s.repeatRate) + '</span><span class="mt">' + fmtInt(s.repeat) + ' عطل خلال ' + REPEAT_WINDOW + ' يوم</span></div>' +
+      '<div class="metric"><span class="ml">مفتوح الآن</span><span class="mv ' + (s.open + s.spare ? 'c-bad' : 'c-muted') + '">' + fmtInt(s.open + s.spare) + '</span><span class="mt">' + fmtInt(s.spare) + ' بانتظار قطع غيار</span></div>' +
+      '</div>';
   }).join('');
 }
 
+function draw(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+const X = { reverse: true, grid: { display: false } };
 
-function renderTrendChart(data, month) {
-var reg = {}, delta = {};
-data.forEach(function (r) {
-  if (!r.dFail) return;
-  var k = dayKey(r.dFail);
-  reg[k] = (reg[k] || 0) + 1;
-  delta[k] = (delta[k] || 0) + 1;
-  // الأمر المغلق يخرج من المفتوح يوم إغلاقه؛ المغلق بلا تاريخ إغلاق لا يُحسب مفتوحاً
-  var closeKey = r.isOpen ? null : (r.dSign ? dayKey(r.dSign) : k);
-  if (closeKey) delta[closeKey] = (delta[closeKey] || 0) - 1;
-});
-var todayKey = dayKey(new Date());
-var allDays = Object.keys(Object.assign({}, reg, delta)).filter(function (d) { return d <= todayKey; }).sort();
-var backlog = {}, run = 0;
-allDays.forEach(function (d) { run += delta[d] || 0; backlog[d] = Math.max(0, run); });
-var days = allDays.filter(function (d) { return !month || d.slice(0, 7) === month; });
-var tt = document.getElementById('trendTitle');
-if (tt) {
-  var mName = month ? MONTHS_AR[parseInt(month.slice(5, 7), 10) - 1] + ' ' + month.slice(0, 4) : '';
-  tt.textContent = 'الاتجاه اليومي: البلاغات المسجّلة والمفتوح المتراكم' + (mName ? ' - ' + mName : '');
-}
-draw('chTrend', {
-type: 'line',
-data: { labels: days.map(function (d) { return d.substring(5); }), datasets: [
-{ label: 'بلاغات مسجّلة', data: days.map(function (d) { return reg[d] || 0; }), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.10)', fill: true, tension: .35, pointRadius: 2 },
-{ label: 'مفتوح متراكم (آخر اليوم)', data: days.map(function (d) { return backlog[d]; }), borderColor: '#dc2626', backgroundColor: 'transparent', fill: false, tension: .2, pointRadius: 0, borderWidth: 2.5 }
-] },
-options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
-});
-}
-function populateTrendMonths(data) {
-var sel = document.getElementById('trendMonthSel');
-if (!sel) return;
-var months = {};
-data.forEach(function (r) { if (!r.dFail) return; months[dayKey(r.dFail).slice(0, 7)] = true; });
-var keys = Object.keys(months).sort();
-var names = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-sel.innerHTML = '<option value="">كل الفترة</option>' + keys.map(function (k) {
-var parts = k.split('-'); var y = parts[0]; var mo = parseInt(parts[1], 10);
-return '<option value="' + k + '">' + (names[mo - 1] || mo) + ' ' + y + '</option>';
-}).join('');
-sel.onchange = function () { renderTrendChart(data, sel.value); };
-}
-function groupByControlNo(data) {
-var g = {};
-data.forEach(function (r) {
-var k = r.controlNo || '';
-if (!k) return;
-if (!g[k]) g[k] = { name: k, device: r.device, site: r.site, dept: r.dept, t: 0, c: 0, o: 0, rs: 0, fs: 0, n: 0 };
-var x = g[k]; x.t++;
-if (r.isOpen) x.o++; else { x.c++; x.rs += r.resp; x.fs += r.fix; x.n++; }
-});
-return Object.values(g).map(function (x) { x.rate = x.t ? Math.round(x.c / x.t * 100) : 0; x.ar = x.n ? x.rs / x.n : null; x.af = x.n ? x.fs / x.n : null; return x; });
-}
-function renderSortTable(containerId, cols, rows, defaultSortKey, defaultDir) {
-var el = document.getElementById(containerId);
-if (!el) return;
-var state = { key: defaultSortKey, dir: defaultDir || 'desc' };
-function render() {
-var sorted = rows.slice().sort(function (a, b) {
-var av = a[state.key], bv = b[state.key];
-if (av == null) av = '';
-if (bv == null) bv = '';
-var cmp = (typeof av === 'number' && typeof bv === 'number') ? (av - bv) : String(av).localeCompare(String(bv), 'ar');
-return state.dir === 'asc' ? cmp : -cmp;
-});
-var thead = '<tr>' + cols.map(function (c) {
-var arrow = c.key === state.key ? (state.dir === 'asc' ? ' ▲' : ' ▼') : '';
-return '<th data-key="' + c.key + '">' + esc(c.label) + arrow + '</th>';
-}).join('') + '</tr>';
-var tbody = sorted.map(function (r, i) {
-return '<tr>' + cols.map(function (c) {
-var v = r[c.key];
-var out = c.format ? c.format(v, r, i) : esc(v == null ? '' : String(v));
-return '<td>' + out + '</td>';
-}).join('') + '</tr>';
-}).join('');
-el.innerHTML = '<table class="sort-table"><thead>' + thead + '</thead><tbody>' + tbody + '</tbody></table>';
-Array.prototype.forEach.call(el.querySelectorAll('th'), function (th) {
-th.onclick = function () {
-var k = th.getAttribute('data-key');
-if (state.key === k) { state.dir = state.dir === 'asc' ? 'desc' : 'asc'; } else { state.key = k; state.dir = 'desc'; }
-render();
-};
-});
-}
-render();
+function renderCharts(rows) {
+  chartDefaults();
+  // الاتجاه: يومي داخل الشهر، شهري لأي فترة أطول
+  const daily = F.period && F.period !== 'last90';
+  const k2 = d => daily ? (d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')) : monthKey(d);
+  const reg = {}, clo = {}, delta = {};
+  const base = ALL.filter(r => (!F.site || r.site === F.site) && (!F.risk || r.risk === F.risk));
+  // المفتوح المتراكم يُحسب من كل السجل حتى لا يبدأ من الصفر
+  base.forEach(r => {
+    if (!r.dFail) return;
+    const a = k2(r.dFail); delta[a] = (delta[a] || 0) + 1;
+    if (!r.isOpen) { const c = k2(r.dSign || r.dFail); delta[c] = (delta[c] || 0) - 1; }
+  });
+  rows.forEach(r => { if (r.dFail) { const a = k2(r.dFail); reg[a] = (reg[a] || 0) + 1; } if (r.dSign) { const c = k2(r.dSign); clo[c] = (clo[c] || 0) + 1; } });
+  const today = k2(new Date());
+  const allKeys = Object.keys(delta).filter(k => k <= today).sort();
+  const backlog = {}; let run = 0; allKeys.forEach(k => { run += delta[k]; backlog[k] = Math.max(0, run); });
+  let keys = Object.keys(reg).sort();
+  if (daily) { const [y, m] = F.period.split('-').map(Number); const n = new Date(y, m, 0).getDate(); keys = []; for (let d = 1; d <= n; d++) { const k = F.period + '-' + String(d).padStart(2, '0'); if (k <= today) keys.push(k); } }
+  let last = 0; const bl = keys.map(k => { const ks = allKeys.filter(x => x <= k); if (ks.length) last = backlog[ks[ks.length - 1]]; return last; });
+  $('trendTitle').textContent = daily ? 'الاتجاه اليومي - ' + monthName(F.period) : 'الاتجاه الشهري';
+  $('trendSub').textContent = 'الأعمدة: المسجّلة والمغلقة · الخط: البلاغات المفتوحة المتراكمة في نهاية ' + (daily ? 'اليوم' : 'الشهر');
+  draw('chTrend', {
+    type: 'bar',
+    data: { labels: keys.map(k => daily ? +k.slice(8) : monthShort(k) + (keys.length > 12 ? ' ' + k.slice(2, 4) : '')), datasets: [
+      { label: 'مسجّلة', data: keys.map(k => reg[k] || 0), backgroundColor: COLORS.cm, order: 2, barPercentage: .8, categoryPercentage: .7 },
+      { label: 'مغلقة', data: keys.map(k => clo[k] || 0), backgroundColor: COLORS.brandL, order: 2, barPercentage: .8, categoryPercentage: .7 },
+      { label: 'مفتوح متراكم', type: 'line', data: bl, borderColor: COLORS.bad, backgroundColor: COLORS.bad, yAxisID: 'y2', pointRadius: daily ? 2 : 3, tension: .3, order: 1 }
+    ] },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'start' } },
+      scales: { x: X, y: { position: 'right', beginAtZero: true, ticks: { precision: 0 } }, y2: { position: 'left', beginAtZero: true, grid: { display: false }, ticks: { precision: 0, color: COLORS.bad } } } }
+  });
+
+  // حسب الموقع مكدّس بالخطورة
+  const bySite = groupBy(rows, r => r.site);
+  const sites = [...bySite.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 10);
+  draw('chSite', {
+    type: 'bar',
+    data: { labels: sites.map(s => shortSite(s[0])), datasets: ['A', 'B', 'C'].map(k => ({ label: 'خطورة ' + k, data: sites.map(s => s[1].filter(r => r.risk === k).length), backgroundColor: COLORS[k] })) },
+    options: { indexAxis: 'y', plugins: { legend: { position: 'top', align: 'start' } }, scales: { x: { stacked: true, reverse: true, ticks: { precision: 0 } }, y: { stacked: true, position: 'right', grid: { display: false } } } }
+  });
+
+  // أنواع الأجهزة
+  const byType = [...groupBy(rows, r => r.type).entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 10);
+  draw('chType', {
+    type: 'bar',
+    data: { labels: byType.map(t => t[0].length > 30 ? t[0].slice(0, 30) + '…' : t[0]), datasets: [
+      { label: 'بلاغات', data: byType.map(t => t[1].length), backgroundColor: COLORS.brand },
+      { label: 'منها متكررة', data: byType.map(t => t[1].filter(r => r.repeat).length), backgroundColor: COLORS.warn }
+    ] },
+    options: { indexAxis: 'y', plugins: { legend: { position: 'top', align: 'start' } }, scales: { x: { reverse: true, ticks: { precision: 0 } }, y: { position: 'right', grid: { display: false }, ticks: { font: { size: 11 } } } } }
+  });
 }
 
-function computeIndicators(data) {
-  var closed = data.filter(function (r) { return !r.isOpen; });
-  var byControl = groupByControlNo(data);
-  var byDeviceCount = byControl.filter(function (x) { return x.name; }).slice().sort(function (a, b) { return b.t - a.t; }).slice(0, 20);
-  var byDeviceDowntime = byControl.filter(function (x) { return x.fs > 0; }).slice().sort(function (a, b) { return b.fs - a.fs; }).slice(0, 20);
-  var bySerial = byControl.filter(function (x) { return x.t >= 2; }).slice().sort(function (a, b) { return b.t - a.t; }).slice(0, 20);
-  var longest = closed.filter(function (r) { return r.fix > 0; }).sort(function (a, b) { return b.fix - a.fix; }).slice(0, 20);
-  var techStats = groupStats(data, 'tech').filter(function (x) { return x.n >= 2; });
-  var techAll = techStats.slice().sort(function (a, b) { return a.af - b.af; });
-  var byDept = groupStats(data, 'dept').filter(function(x){return x.name && x.name !== '-';}).sort(function (a, b) { return b.t - a.t; }).slice(0, 10);
-  var bySite = groupStats(data, 'site').sort(function (a, b) { return b.t - a.t; }).slice(0, 10);
-  var fastest = techAll.slice(0, 10);
-  var slowest = techAll.slice(-10).reverse();
-  return { byDeviceCount: byDeviceCount, byDeviceDowntime: byDeviceDowntime, bySerial: bySerial, longest: longest, techAll: techAll, fastest: fastest, slowest: slowest, byDept: byDept, bySite: bySite };
+const q = id => $(id).value.trim().toLowerCase();
+const daysCell = (good, warn) => v => v == null ? '<span class="c-muted">–</span>' : cell(v, tone(v, good, warn, false), fmt1(v));
+const dateTxt = d => d ? d.toLocaleDateString('en-GB') : '–';
+
+function renderUnits() {
+  const s = q('qUnits');
+  const rows = CUR.units.filter(u => u.n >= 2 && (!s || (u.controlNo + ' ' + u.device + ' ' + u.dept + ' ' + u.site).toLowerCase().includes(s)));
+  sortTable($('tUnits'), [
+    { key: 'controlNo', label: 'الكونترول', html: v => '<span class="strong num">' + esc(v) + '</span>' },
+    { key: 'device', label: 'الجهاز', html: (v, r) => esc(r.type) + '<span class="sub">' + esc(r.dept) + '</span>' },
+    { key: 'site', label: 'الموقع', html: v => esc(shortSite(v)) },
+    { key: 'risk', label: 'الخطورة', html: v => riskTag(v) },
+    { key: 'n', label: 'الأعطال', num: true, html: v => '<span class="strong">' + v + '</span>' },
+    { key: 'repeats', label: 'متكرر ≤30 يوم', num: true, html: v => v ? '<span class="strong c-warn">' + v + '</span>' : '<span class="c-muted">0</span>' },
+    { key: 'mtbf', label: 'MTBF (يوم)', num: true, html: v => v == null ? '–' : cell(v, tone(v, 90, 30), fmt1(v)) },
+    { key: 'downtime', label: 'أيام التوقف', num: true, html: v => fmt1(v) },
+    { key: 'open', label: 'مفتوح', num: true, html: v => v ? '<span class="strong c-bad">' + v + '</span>' : '<span class="c-muted">0</span>' },
+    { key: 'lastFail', label: 'آخر عطل', html: v => dateTxt(v) }
+  ], rows, tblState.units);
 }
 
-let LAST_TECH_ALL = [];
-var TECH_COLS = [
-    { key: 'name', label: 'الفني' },
-    { key: 'ar', label: 'متوسط الاستجابة', format: function (v) { return fmtDays(v); } },
-    { key: 'af', label: 'متوسط الإصلاح', format: function (v) { return fmtDays(v); } },
-    { key: 'n', label: 'عدد الأوامر المغلقة' },
-    { key: 'rate', label: 'نسبة الإنجاز', format: function (v) { return v + '%'; } }
-  ];
-function filterTechRows(rows) {
-var inp = document.getElementById('techNameFilter');
-var q = inp ? String(inp.value || '').trim().toLowerCase() : '';
-if (!q) return rows;
-return rows.filter(function (x) { return String(x.name || '').toLowerCase().indexOf(q) !== -1; });
-}
-function renderTechTable(rows) {
-renderSortTable('tbl-tech', TECH_COLS, rows, 'af', 'asc');
-}
-window.applyTechFilter = function () { renderTechTable(filterTechRows(LAST_TECH_ALL)); };
-
-function renderIndicators(data) {
-  var ind = computeIndicators(data);
-  var colsDevice = [
-    { key: 'name', label: 'الكونترول نمبر' },
-    { key: 'device', label: 'الجهاز' },
-    { key: 'site', label: 'الموقع' },
-    { key: 'dept', label: 'القسم' }
-  ];
-  renderSortTable('tbl-device-count', colsDevice.concat([{ key: 't', label: 'عدد الأوامر' }]), ind.byDeviceCount, 't', 'desc');
-  renderSortTable('tbl-device-downtime', colsDevice.concat([{ key: 'fs', label: 'إجمالي أيام التوقف', format: function (v) { return fmtDays(v); } }]), ind.byDeviceDowntime, 'fs', 'desc');
-  renderSortTable('tbl-serial', colsDevice.concat([{ key: 't', label: 'عدد الأعطال' }]), ind.bySerial, 't', 'desc');
-  renderSortTable('tbl-longest', [
-    { key: 'controlNo', label: 'الكونترول نمبر' },
-    { key: 'device', label: 'الجهاز' },
-    { key: 'site', label: 'الموقع' },
-    { key: 'dept', label: 'القسم' },
-    { key: 'fix', label: 'مدة الإصلاح', format: function (v) { return fmtDays(v); } },
-    { key: 'id', label: 'رقم الأمر' }
-  ], ind.longest, 'fix', 'desc');
-  LAST_TECH_ALL = ind.techAll;
-  renderTechTable(filterTechRows(LAST_TECH_ALL));
-  var siteRows = ind.bySite.map(function (x) { return { name: x.name, t: x.t, ar: x.ar, af: x.af, rate: x.rate }; });
-  renderSortTable('tbl-site', [{ key: 'name', label: 'الاسم' },
-    { key: 't', label: 'عدد الأوامر' },
-    { key: 'ar', label: 'متوسط الاستجابة', format: function (v) { return fmtDays(v); } },
-    { key: 'af', label: 'متوسط الإصلاح', format: function (v) { return fmtDays(v); } },
-    { key: 'rate', label: 'نسبة الإنجاز', format: function (v) { return v + '%'; } }
-  ], siteRows, 't', 'desc');
+function renderTypes() {
+  const s = q('qTypes');
+  const rows = CUR.types.filter(t => t.units >= 3 && (!s || t.type.toLowerCase().includes(s)));
+  sortTable($('tTypes'), [
+    { key: 'type', label: 'نوع الجهاز', html: v => '<span class="strong">' + esc(v) + '</span>' },
+    { key: 'risk', label: 'الخطورة', html: v => riskTag(v) },
+    { key: 'units', label: 'وحدات متعطلة', num: true },
+    { key: 'failures', label: 'الأعطال', num: true, html: v => '<span class="strong">' + fmtInt(v) + '</span>' },
+    { key: 'perUnit', label: 'عطل لكل وحدة', num: true, html: v => cell(v, tone(v, 1.5, 3, false), fmt1(v)) },
+    { key: 'mtbf', label: 'MTBF (يوم)', num: true, html: v => v == null ? '–' : cell(v, tone(v, 90, 30), fmt1(v)) },
+    { key: 'repeatRate', label: 'متكرر', num: true, html: v => v == null ? '–' : cell(v, tone(v, 15, 25, false), fmtPct(v)) },
+    { key: 'downtime', label: 'أيام التوقف', num: true, html: v => fmtInt(v) }
+  ], rows, tblState.types);
 }
 
-
-function fmtDate(d) { return d ? d.toLocaleDateString('en-GB') : '-'; }
-function saveXlsx(rows, sheet, name) {
-const ws = XLSX.utils.json_to_sheet(rows);
-const wb = XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(wb, ws, sheet);
-XLSX.writeFile(wb, name + '_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+function renderSites(rows) {
+  const data = [...groupBy(rows, r => r.site).entries()].map(([site, l]) => {
+    const s = cmSummary(l);
+    return { site, t: s.total, close: s.closedRate, resp: s.resp, fix: s.fix, rsla: s.respSla, fsla: s.fixSla, rep: s.repeatRate, open: s.open + s.spare, down: s.downtime };
+  });
+  const pc = (g, w, hi = true) => v => v == null ? '<span class="c-muted">–</span>' : cell(v, tone(v, g, w, hi), fmtPct(v));
+  sortTable($('tSites'), [
+    { key: 'site', label: 'الموقع', html: v => '<span class="strong">' + esc(v) + '</span>' },
+    { key: 't', label: 'البلاغات', num: true, html: v => fmtInt(v) },
+    { key: 'close', label: 'الإغلاق', num: true, html: pc(95, 85) },
+    { key: 'resp', label: 'الاستجابة (يوم)', num: true, html: daysCell(1, 2) },
+    { key: 'fix', label: 'الإصلاح (يوم)', num: true, html: daysCell(5, 10) },
+    { key: 'rsla', label: 'استجابة ضمن المستهدف', num: true, html: pc(SLA_TARGET, SLA_TARGET - 15) },
+    { key: 'fsla', label: 'إصلاح ضمن المستهدف', num: true, html: pc(SLA_TARGET, SLA_TARGET - 15) },
+    { key: 'rep', label: 'متكرر', num: true, html: pc(15, 25, false) },
+    { key: 'open', label: 'مفتوح', num: true, html: v => v ? '<span class="strong c-bad">' + v + '</span>' : '<span class="c-muted">0</span>' },
+    { key: 'down', label: 'أيام التوقف', num: true, html: v => fmtInt(v) }
+  ], data, tblState.sites);
 }
-window.exportAll = () => {
-  if (!RAW_DATA.length) { alert('لا توجد بيانات'); return; }
-  var ind = computeIndicators(RAW_DATA);
-  var rows = [];
-  function add(cat, list, nameFn, valFn) {
-    list.forEach(function (x, i) {
-      rows.push({ 'الفئة': cat, 'الترتيب': i + 1, 'الاسم': nameFn(x), 'القيمة': valFn(x) });
-    });
+
+function renderTech() {
+  const s = q('qTech');
+  const data = [...groupBy(CUR.rows, r => r.tech).entries()].map(([tech, l]) => {
+    const x = cmSummary(l);
+    return { tech, t: x.total, n: x.closed, resp: x.resp, fix: x.fix, fsla: x.fixSla, rep: x.repeatRate };
+  }).filter(x => x.n >= 2 && x.tech !== '-' && (!s || x.tech.toLowerCase().includes(s)));
+  sortTable($('tTech'), [
+    { key: 'tech', label: 'الفني', html: v => '<span class="strong">' + esc(v) + '</span>' },
+    { key: 't', label: 'الأوامر', num: true },
+    { key: 'n', label: 'المغلقة', num: true, html: v => '<span class="strong">' + fmtInt(v) + '</span>' },
+    { key: 'resp', label: 'الاستجابة (يوم)', num: true, html: daysCell(1, 2) },
+    { key: 'fix', label: 'الإصلاح (يوم)', num: true, html: daysCell(5, 10) },
+    { key: 'fsla', label: 'إصلاح ضمن المستهدف', num: true, html: v => v == null ? '–' : cell(v, tone(v, SLA_TARGET, SLA_TARGET - 15), fmtPct(v)) },
+    { key: 'rep', label: 'أعطال عادت خلال 30 يوم', num: true, html: v => v == null ? '–' : cell(v, tone(v, 15, 25, false), fmtPct(v)) }
+  ], data, tblState.tech);
+}
+
+function renderLong(rows) {
+  const data = rows.filter(r => r.fix != null).map(r => ({ id: r.id, controlNo: r.controlNo, type: r.type, site: r.site, dept: r.dept, risk: r.risk, fix: r.fix, dFail: r.dFail, tech: r.tech }));
+  sortTable($('tLong'), [
+    { key: 'id', label: 'رقم الأمر', html: v => '<span class="num">' + esc(v) + '</span>' },
+    { key: 'controlNo', label: 'الكونترول', html: v => '<span class="num">' + esc(v) + '</span>' },
+    { key: 'type', label: 'الجهاز', html: (v, r) => esc(v) + '<span class="sub">' + esc(r.dept) + '</span>' },
+    { key: 'site', label: 'الموقع', html: v => esc(shortSite(v)) },
+    { key: 'risk', label: 'الخطورة', html: v => riskTag(v) },
+    { key: 'dFail', label: 'تاريخ البلاغ', html: v => dateTxt(v) },
+    { key: 'fix', label: 'مدة الإصلاح (يوم)', num: true, html: v => '<span class="strong c-bad">' + fmt1(v) + '</span>' }
+  ], data, tblState.long);
+}
+
+// تصدير Excel: يحمّل المكتبة عند الحاجة فقط
+window.exportXlsx = async () => {
+  if (!CUR) return;
+  if (!window.XLSX) {
+    await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
   }
-  add('الأجهزة الأكثر صيانة', ind.byDeviceCount, function(x){return x.name;}, function(x){return x.t;});
-  add('الأجهزة الأكثر تعطلاً (أيام)', ind.byDeviceDowntime, function(x){return x.name;}, function(x){return Math.round(x.fs*10)/10;});
-  add('الوحدات المتكررة الأعطال', ind.bySerial, function(x){return x.name;}, function(x){return x.t;});
-  add('أطول أوامر الشغل المنفردة', ind.longest, function(x){return x.device + ' (' + x.id + ')';}, function(x){return Math.round(x.fix*10)/10;});
-  add('أسرع الفنيين (أيام)', ind.fastest, function(x){return x.name;}, function(x){return Math.round(x.af*10)/10;});
-  add('أبطأ الفنيين (أيام)', ind.slowest, function(x){return x.name;}, function(x){return Math.round(x.af*10)/10;});
-  add('الأقسام الأكثر أوامر شغل', ind.byDept, function(x){return x.name;}, function(x){return x.t;});
-  add('المواقع الأكثر أوامر شغل', ind.bySite, function(x){return x.name;}, function(x){return x.t;});
-  saveXlsx(rows, 'المؤشرات', 'cm_indicators');
+  const r1 = n => n == null ? '' : Math.round(n * 10) / 10;
+  const wb = XLSX.utils.book_new();
+  const add = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{}]), name);
+  add('الوحدات', CUR.units.filter(u => u.n >= 2).sort((a, b) => b.n - a.n).map(u => ({ 'الكونترول': u.controlNo, 'الجهاز': u.type, 'الموقع': u.site, 'القسم': u.dept, 'الخطورة': u.risk, 'الأعطال': u.n, 'متكرر خلال 30 يوم': u.repeats, 'MTBF (يوم)': r1(u.mtbf), 'أيام التوقف': r1(u.downtime), 'مفتوح': u.open })));
+  add('أنواع الأجهزة', CUR.types.sort((a, b) => b.failures - a.failures).map(t => ({ 'النوع': t.type, 'الخطورة': t.risk, 'وحدات متعطلة': t.units, 'الأعطال': t.failures, 'عطل لكل وحدة': r1(t.perUnit), 'MTBF (يوم)': r1(t.mtbf), 'متكرر %': r1(t.repeatRate), 'أيام التوقف': r1(t.downtime) })));
+  add('المواقع', [...groupBy(CUR.rows, r => r.site).entries()].map(([site, l]) => { const s = cmSummary(l); return { 'الموقع': site, 'البلاغات': s.total, 'الإغلاق %': r1(s.closedRate), 'الاستجابة (يوم)': r1(s.resp), 'الإصلاح (يوم)': r1(s.fix), 'استجابة ضمن المستهدف %': r1(s.respSla), 'إصلاح ضمن المستهدف %': r1(s.fixSla), 'متكرر %': r1(s.repeatRate), 'مفتوح': s.open + s.spare }; }));
+  add('حسب الخطورة', ['A', 'B', 'C'].map(k => { const s = cmSummary(CUR.rows.filter(r => r.risk === k)); return { 'الخطورة': k, 'البلاغات': s.total, 'الاستجابة (يوم)': r1(s.resp), 'الإصلاح (يوم)': r1(s.fix), 'استجابة ضمن المستهدف %': r1(s.respSla), 'إصلاح ضمن المستهدف %': r1(s.fixSla), 'متكرر %': r1(s.repeatRate), 'مفتوح': s.open + s.spare }; }));
+  XLSX.writeFile(wb, 'cm_indicators_' + new Date().toISOString().slice(0, 10) + '.xlsx');
 };
 
-let REPORT_LABEL = '';
-function setReportLabel() {
-const ds = RAW_DATA.map(r => r.dFail).filter(d => d && !isNaN(d.getTime()));
-if (!ds.length) return;
-const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-const t = ds.map(d => d.getTime());
-const a = new Date(Math.min(...t)), b = new Date(Math.max(...t));
-const la = months[a.getMonth()] + ' ' + a.getFullYear();
-const lb = months[b.getMonth()] + ' ' + b.getFullYear();
-const same = (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear());
-REPORT_LABEL = same ? la : (la + ' - ' + lb);
-$('reportMonthLabel').textContent = (same ? 'تقرير شهر ' : 'تقرير الفترة ') + REPORT_LABEL;
-document.title = 'مؤشرات الصيانة التصحيحية (CM) - ' + REPORT_LABEL;
-}
-
-
-function openReport() {
-  if (!RAW_DATA.length) { alert('لا توجد بيانات للطباعة'); return; }
-  var ind = computeIndicators(RAW_DATA);
-  var cats = [
-    { title: 'الأجهزة الأكثر صيانة (عدد الأوامر)', col1: 'الجهاز', col2: 'عدد الأوامر', rows: ind.byDeviceCount.map(function(x){return {name:x.name, value:x.t};}) },
-    { title: 'الأجهزة الأكثر تعطلاً (إجمالي أيام التوقف)', col1: 'الجهاز', col2: 'الأيام', rows: ind.byDeviceDowntime.map(function(x){return {name:x.name, value: fmtDays(x.fs)};}) },
-    { title: 'الوحدات المتكررة الأعطال (بالرقم التسلسلي)', col1: 'الرقم التسلسلي', col2: 'عدد الأعطال', rows: ind.bySerial.map(function(x){return {name:x.name, value:x.t};}) },
-    { title: 'أطول أوامر الشغل المنفردة', col1: 'أمر الشغل', col2: 'المدة', rows: ind.longest.map(function(x){return {name: x.device + ' (' + x.id + ')', value: fmtDays(x.fix)};}) },
-    { title: 'أسرع الفنيين (متوسط وقت الإصلاح)', col1: 'الفني', col2: 'المتوسط', rows: ind.fastest.map(function(x){return {name:x.name, value: fmtDays(x.af)};}) },
-    { title: 'أبطأ الفنيين (متوسط وقت الإصلاح)', col1: 'الفني', col2: 'المتوسط', rows: ind.slowest.map(function(x){return {name:x.name, value: fmtDays(x.af)};}) },
-    { title: 'الأقسام الأكثر أوامر شغل', col1: 'القسم', col2: 'عدد الأوامر', rows: ind.byDept.map(function(x){return {name:x.name, value:x.t};}) },
-    { title: 'المواقع الأكثر أوامر شغل', col1: 'الموقع', col2: 'عدد الأوامر', rows: ind.bySite.map(function(x){return {name:x.name, value:x.t};}) }
-  ];
-  var w = window.open('', '_blank');
-  if (!w) { alert('يرجى السماح بالنوافذ المنبثقة (Popups) للطباعة'); return; }
-  var dateStr = new Date().toLocaleDateString('en-GB');
-  var html = '<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير مؤشرات الصيانة التصحيحية</title>' +
-    '<style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#1e293b}' +
-    'h1{font-size:20px;margin:0 0 2px}.meta{color:#64748b;font-size:13px;margin-bottom:20px}' +
-    '.cat{margin-bottom:22px;page-break-inside:avoid}.cat h2{font-size:15px;background:#f1f5f9;padding:8px 12px;border-radius:6px;margin:0 0 8px}' +
-    'table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:6px 10px;text-align:right}' +
-    'th{background:#f8fafc}@media print{body{padding:0}}</style></head><body>' +
-    '<h1>' + esc(REPORT_LABEL ? REPORT_LABEL : 'تقرير مؤشرات الصيانة التصحيحية (CM)') + '</h1>' +
-    '<div class="meta">تاريخ الطباعة: ' + dateStr + ' — إجمالي أوامر الشغل: ' + RAW_DATA.length + '</div>' +
-    cats.map(function (c) {
-      return '<div class="cat"><h2>' + esc(c.title) + '</h2><table><thead><tr><th>#</th><th>' + esc(c.col1) + '</th><th>' + esc(c.col2) + '</th></tr></thead><tbody>' +
-        (c.rows.length ? c.rows.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + esc(String(r.value)) + '</td></tr>'; }).join('') : '<tr><td colspan="3">لا توجد بيانات</td></tr>') +
-        '</tbody></table></div>';
-    }).join('') +
-    '</body></html>';
-  w.document.open();
-  w.document.write(html);
-  w.document.close();
-  w.focus();
-  setTimeout(function () { w.print(); }, 350);
-}
-
-window.openReport = openReport;
-
+init();
 </script>
 </body>
 </html>
