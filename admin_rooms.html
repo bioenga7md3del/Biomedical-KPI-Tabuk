@@ -49,6 +49,10 @@ textarea.small { min-height: 74px; }
 .link-out { display: flex; gap: 6px; margin-top: 10px; }
 .link-out input { direction: ltr; font-family: Consolas, monospace; font-size: .8rem; background: #f8fafc; }
 .tv-card { grid-column: 1 / -1; }
+.tv-sites { display: flex; flex-wrap: wrap; gap: 6px; }
+.tv-sites label { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; font-size: .84rem; color: var(--ink); cursor: pointer; background: #fff; }
+.tv-sites label:has(input:checked) { border-color: var(--brand); background: var(--brand-50); color: var(--brand); }
+.tv-sites input { width: auto; accent-color: var(--brand); }
 
 .tag { background: var(--brand-50); color: var(--brand); }
 .tag.off { background: var(--line-2); color: var(--muted); }
@@ -145,8 +149,9 @@ document.getElementById('btnLogout').addEventListener('click', logout);
 <div class="card tv-card">
 <h2><i class="fas fa-tv"></i> روابط شاشات التلفزيون</h2>
 <div class="hint">افتح الرابط على التلفزيون بعد تسجيل الدخول بحساب مُشاهد. الشاشة بتفتح في وضع العرض الداكن وبتتحدّث تلقائياً كل 5 دقائق. للعرض بملء الشاشة اضغط F11 على التلفزيون.</div>
-<div class="row2" style="grid-template-columns:1fr 1fr auto">
-<div><label>الموقع</label><select id="tvSite"><option value="">كل المواقع</option></select></div>
+<label>المستشفيات <span style="font-weight:600">(اختار واحد أو أكتر، ولو أكتر من واحد هيتعرضوا جنب بعض)</span></label>
+<div class="tv-sites" id="tvSites"></div>
+<div class="row2" style="grid-template-columns:1fr auto">
 <div><label>الغرفة</label><select id="tvRoom"><option value="">كل الغرف (تدوير)</option></select></div>
 <div><label>&nbsp;</label><label class="check" style="margin:8px 0 0"><input type="checkbox" id="tvRotate" checked> تدوير كل 30 ثانية</label></div>
 </div>
@@ -259,7 +264,7 @@ async function loadRooms() {
   }));
   $('roomsList').querySelectorAll('[data-tv]').forEach(b => b.addEventListener('click', () => {
     const r = ROOMS.find(x => x.id === b.dataset.tv);
-    $('tvSite').value = ''; fillTvRooms(); $('tvRoom').value = r.id; buildTvUrl();
+    setTvSites(roomSites(r).length === 1 ? roomSites(r) : []); fillTvRooms(); $('tvRoom').value = r.id; buildTvUrl();
     $('tvUrl').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }));
   $('roomsList').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
@@ -305,31 +310,40 @@ $('btnSave').addEventListener('click', async () => {
 });
 
 // ===== روابط التلفزيون =====
+const tvSel = () => [...$('tvSites').querySelectorAll('input:checked:not([data-all])')].map(i => i.value);
 function fillTvSelects() {
-  const cur = $('tvSite').value;
+  const cur = tvSel();
   const sites = [...new Set(ROOMS.flatMap(roomSites))].sort((a, b) => a.localeCompare(b, 'ar'));
-  $('tvSite').innerHTML = '<option value="">كل المواقع</option>' + sites.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('');
-  if (sites.includes(cur)) $('tvSite').value = cur;
+  $('tvSites').innerHTML = '<label><input type="checkbox" value="" data-all' + (cur.length ? '' : ' checked') + '> كل المواقع</label>' +
+    sites.map(x => '<label><input type="checkbox" value="' + esc(x) + '"' + (cur.includes(x) ? ' checked' : '') + '> ' + esc(x) + '</label>').join('');
+  $('tvSites').querySelectorAll('input').forEach(i => i.addEventListener('change', () => {
+    if (i.dataset.all !== undefined) { if (i.checked) $('tvSites').querySelectorAll('input:not([data-all])').forEach(x => { x.checked = false; }); }
+    $('tvSites').querySelector('[data-all]').checked = !tvSel().length;
+    fillTvRooms();
+  }));
   fillTvRooms();
 }
+function setTvSites(list) {
+  $('tvSites').querySelectorAll('input:not([data-all])').forEach(x => { x.checked = list.includes(x.value); });
+  $('tvSites').querySelector('[data-all]').checked = !list.length;
+}
 function fillTvRooms() {
-  const site = $('tvSite').value, cur = $('tvRoom').value;
-  const list = ROOMS.filter(r => !site || roomSites(r).includes(site));
-  $('tvRoom').innerHTML = '<option value="">كل الغرف (تدوير)</option>' + list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>').join('');
+  const sites = tvSel(), cur = $('tvRoom').value;
+  const list = ROOMS.filter(r => !sites.length || roomSites(r).some(x => sites.includes(x)));
+  $('tvRoom').innerHTML = '<option value="">كل الغرف</option>' + list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>').join('');
   if (list.some(r => r.id === cur)) $('tvRoom').value = cur;
   buildTvUrl();
 }
 function buildTvUrl() {
   const u = new URL('rooms.html', location.href);
-  const site = $('tvSite').value, room = $('tvRoom').value;
+  const sites = tvSel(), room = $('tvRoom').value;
   $('tvRotate').disabled = !!room;
   if (room) { u.searchParams.set('view', 'rooms'); u.searchParams.set('room', room); }
-  if (site) u.searchParams.set('site', site);
+  sites.forEach(x => u.searchParams.append('site', x));
   u.searchParams.set('tv', '1');
   if (!room && $('tvRotate').checked) u.searchParams.set('rotate', '1');
   $('tvUrl').value = u.href; $('tvOpen').href = u.href;
 }
-$('tvSite').addEventListener('change', fillTvRooms);
 $('tvRoom').addEventListener('change', buildTvUrl);
 $('tvRotate').addEventListener('change', buildTvUrl);
 $('tvCopy').addEventListener('click', async () => {
