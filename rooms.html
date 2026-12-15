@@ -76,7 +76,10 @@ body.tv .view-btn.active { background: #1d4ed8; }
 .room-line .num { color: var(--muted); font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* اختيار المستشفيات */
-.site-pick { position: relative; margin-top: 4px; }
+.pickers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.site-pick { position: relative; }
+body.tv .site-pick.svc-none { display: none; }
+.pick-panel .si { width: 16px; text-align: center; color: var(--brand); flex-shrink: 0; }
 .pick-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-50); color: var(--brand); border: 1px solid transparent; border-radius: 10px; padding: 6px 12px; font: inherit; font-weight: 800; font-size: .95rem; cursor: pointer; max-width: min(620px, 92vw); }
 .pick-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-btn:hover { border-color: var(--brand-600); }
@@ -234,12 +237,22 @@ body.tv .rl-room.on { background: #1d4ed8; }
 <div class="subbar">
 <div>
 <h1>غرفة التحكم · متابعة الأجهزة</h1>
+<div class="pickers">
 <div class="site-pick">
 <button class="pick-btn" id="pickBtn"><i class="fas fa-hospital"></i> <span id="pickLabel">كل المواقع</span> <i class="fas fa-chevron-down hide-tv"></i></button>
 <div class="pick-panel" id="pickPanel" hidden>
 <label class="pick-all"><input type="checkbox" id="pickAll"> كل المواقع</label>
 <div id="pickList"></div>
 <div class="pick-actions"><button class="tbtn" id="pickCancel">إلغاء</button><button class="tbtn on" id="pickApply"><i class="fas fa-check"></i> عرض</button></div>
+</div>
+</div>
+<div class="site-pick" id="svcPick">
+<button class="pick-btn" id="svcBtn"><i class="fas fa-layer-group"></i> <span id="svcLabel">كل الخدمات</span> <i class="fas fa-chevron-down hide-tv"></i></button>
+<div class="pick-panel" id="svcPanel" hidden>
+<label class="pick-all"><input type="checkbox" id="svcAll"> كل الخدمات</label>
+<div id="svcList"></div>
+<div class="pick-actions"><button class="tbtn" id="svcCancel">إلغاء</button><button class="tbtn on" id="svcApply"><i class="fas fa-check"></i> عرض</button></div>
+</div>
 </div>
 </div>
 </div>
@@ -278,7 +291,7 @@ const SERVICE_ICON = { 'الأشعة': 'fa-x-ray', 'المختبر': 'fa-flask-v
 // لون ثابت لكل مستشفى (حسب ترتيبه) لتمييز الأعمدة
 const PALETTE = ['#1e3a8a', '#0e7490', '#7c3aed', '#c2410c', '#be185d', '#15803d', '#0369a1', '#a16207', '#9333ea', '#4d7c0f', '#b91c1c', '#475569'];
 
-let ALL_ROOMS = [], SITES = [];
+let RAW_ROOMS = [], ALL_ROOMS = [], SITES = [], ALL_SITES = [], SERVICES = [];   // ALL_ROOMS = الغرف بعد فلتر الخدمة
 let DIRECTORY = new Map();   // رقم الكونترول → {device, site, dept}
 let HISTORY = new Map();     // رقم الكونترول → أوامر CM (للمؤشرات وما أُصلح مؤخراً)
 let OPEN = new Map();        // رقم الكونترول → الأوامر المفتوحة الآن
@@ -287,6 +300,7 @@ const params = new URLSearchParams(location.search);
 let VIEW = params.get('view') || (params.get('room') ? 'rooms' : 'ready');
 let ROOM = params.get('room') || '';
 let SEL = params.getAll('site').filter(Boolean);   // المستشفيات المختارة (فارغ = كل المواقع)
+let SVC = params.getAll('svc').filter(Boolean);    // الخدمات المختارة (فارغ = كل الخدمات)
 let rotateTimer = null, rotateIdx = 0;
 
 const norm = s => String(s || '').replace(/\s+/g, '').toUpperCase();
@@ -324,7 +338,7 @@ function updates(o) {
 // ===================== تحميل البيانات =====================
 async function loadRooms() {
   const snap = await getDocs(collection(db, 'watch_rooms'));
-  ALL_ROOMS = snap.docs.map(d => {
+  RAW_ROOMS = snap.docs.map(d => {
     const r = d.data(), names = {};
     Object.entries(r.names || {}).forEach(([k, v]) => { if (v) names[norm(k)] = String(v); });
     return { id: d.id, ...r, service: (r.service || '').trim() || NO_SERVICE, setSite: (r.site || '').trim(), names, controlNos: (r.controlNos || []).map(norm).filter(Boolean) };
@@ -333,7 +347,7 @@ async function loadRooms() {
 
 async function loadDirectory() {
   const [cm, ppm] = await Promise.all([loadMaintenanceRows('cm').catch(() => ({ rows: [] })), loadMaintenanceRows('ppm').catch(() => ({ rows: [] }))]);
-  const watched = new Set(ALL_ROOMS.flatMap(r => r.controlNos));
+  const watched = new Set(RAW_ROOMS.flatMap(r => r.controlNos));
   const dir = new Map(), hist = new Map();
   for (const r of ppm.rows) { const k = norm(r.controlNo); if (k) dir.set(k, { device: r.device, site: r.site, dept: r.dept }); }
   for (const r of cm.rows) {
@@ -364,7 +378,7 @@ async function loadOpen() {
 const sortSites = list => list.sort((a, b) => a === NO_SITE ? 1 : b === NO_SITE ? -1 : a.localeCompare(b, 'ar'));
 function applySites() {
   SITE_OF = new Map();
-  ALL_ROOMS.forEach(r => {
+  RAW_ROOMS.forEach(r => {
     r.bySite = new Map();
     r.controlNos.forEach(c => {
       if (!SITE_OF.has(c)) SITE_OF.set(c, (DIRECTORY.get(c) || {}).site || r.setSite || NO_SITE);
@@ -373,13 +387,23 @@ function applySites() {
       r.bySite.get(k).push(c);
     });
   });
+  ALL_SITES = sortSites([...new Set(RAW_ROOMS.flatMap(r => [...r.bySite.keys()]))]);
+  SEL = SEL.filter(s => ALL_SITES.includes(s));
+  if (SEL.length === ALL_SITES.length) SEL = [];
+  applyService();
+}
+// فلتر الخدمة: ALL_ROOMS = غرف الخدمات المختارة فقط، و SITES = المواقع اللي فيها الخدمات دي
+function applyService() {
+  SERVICES = [];
+  RAW_ROOMS.forEach(r => { if (!SERVICES.includes(r.service)) SERVICES.push(r.service); });
+  SVC = SVC.filter(x => SERVICES.includes(x));
+  if (SVC.length === SERVICES.length) SVC = [];
+  ALL_ROOMS = SVC.length ? RAW_ROOMS.filter(r => SVC.includes(r.service)) : RAW_ROOMS;
   SITES = sortSites([...new Set(ALL_ROOMS.flatMap(r => [...r.bySite.keys()]))]);
-  SEL = SEL.filter(s => SITES.includes(s));
-  if (SEL.length === SITES.length) SEL = [];
 }
 const effSites = () => SEL.length ? SITES.filter(s => SEL.includes(s)) : SITES;
 const isMulti = () => effSites().length > 1;
-const siteColor = s => PALETTE[Math.max(0, SITES.indexOf(s)) % PALETTE.length];
+const siteColor = s => PALETTE[Math.max(0, ALL_SITES.indexOf(s)) % PALETTE.length];
 // غرف مستشفى معيّن، كل غرفة بأجهزة هذا المستشفى فقط
 const roomsAt = site => ALL_ROOMS.filter(r => r.bySite.has(site)).map(r => ({ ...r, controlNos: r.bySite.get(site), site }));
 const siteCtrls = site => [...new Set(ALL_ROOMS.flatMap(r => r.bySite.get(site) || []))];
@@ -534,7 +558,7 @@ const cols = fn => '<div class="cols">' + effSites().map(s => '<section class="c
 const cEmpty = txt => '<div class="c-empty"><i class="fas fa-circle-check" style="color:var(--green)"></i> ' + txt + '</div>';
 function summaryBar() {
   const st = stats(allCtrls()), n = effSites().length;
-  return '<div class="overall slim">' + ring(st.ready, 76, 8) + '<div><h2>' + (SEL.length ? n + ' مستشفيات' : 'كل المواقع') + '</h2><p>' + st.up + ' جهاز يعمل من ' + st.total + ' · ' + st.down + ' متعطل الآن</p></div></div>';
+  return '<div class="overall slim">' + ring(st.ready, 76, 8) + '<div><h2>' + (SVC.length ? SVC.map(esc).join(' · ') + ' · ' : '') + (SEL.length ? n + ' مستشفيات' : 'كل المواقع') + '</h2><p>' + st.up + ' جهاز يعمل من ' + st.total + ' · ' + st.down + ' متعطل الآن</p></div></div>';
 }
 function readyMulti() {
   return summaryBar() + cols(site => colHead(site) + (servicesOf(roomsAt(site)).map(s => {
@@ -568,27 +592,50 @@ function roomsMulti() {
 
 // ===================== اختيار المستشفيات =====================
 function pickLabel() {
-  if (!SEL.length) return 'كل المواقع' + (SITES.length > 1 ? ' (' + SITES.length + ')' : '');
+  if (!SEL.length) return 'كل المواقع' + (ALL_SITES.length > 1 ? ' (' + ALL_SITES.length + ')' : '');
   if (SEL.length === 1) return SEL[0];
   return effSites().map(shortSite).join(' · ');
 }
 function openPick() {
   $('pickAll').checked = !SEL.length;
-  $('pickList').innerHTML = SITES.map(s => { const st = stats(siteCtrls(s));
+  $('pickList').innerHTML = ALL_SITES.map(s => { const st = stats(siteCtrls(s));
     return '<label style="--sc:' + siteColor(s) + '"><input type="checkbox" value="' + esc(s) + '"' + (SEL.includes(s) ? ' checked' : '') + '><i class="sw"></i> ' + esc(s) + '<small' + (st.down ? ' class="bad"' : '') + '>' + (st.down ? st.down + ' متعطل' : st.ready + '%') + '</small></label>'; }).join('');
   $('pickList').querySelectorAll('input').forEach(i => i.addEventListener('change', () => { $('pickAll').checked = !$('pickList').querySelector('input:checked'); }));
   $('pickPanel').hidden = false;
 }
 $('pickAll').addEventListener('change', () => { if ($('pickAll').checked) $('pickList').querySelectorAll('input').forEach(i => { i.checked = false; }); });
-$('pickBtn').addEventListener('click', e => { e.stopPropagation(); if ($('pickPanel').hidden) openPick(); else $('pickPanel').hidden = true; });
+$('pickBtn').addEventListener('click', e => { e.stopPropagation(); $('svcPanel').hidden = true; if ($('pickPanel').hidden) openPick(); else $('pickPanel').hidden = true; });
 $('pickCancel').addEventListener('click', () => { $('pickPanel').hidden = true; });
 $('pickApply').addEventListener('click', () => {
   SEL = [...$('pickList').querySelectorAll('input:checked')].map(i => i.value);
-  if (SEL.length === SITES.length) SEL = [];
+  if (SEL.length === ALL_SITES.length) SEL = [];
   ROOM = ''; $('pickPanel').hidden = true; stopRotate(); render();
 });
-document.addEventListener('click', e => { if (!$('pickPanel').hidden && !e.target.closest('.site-pick')) $('pickPanel').hidden = true; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $('pickPanel').hidden = true; });
+
+// ===== اختيار الخدمات =====
+function svcLabel() {
+  if (!SVC.length) return 'كل الخدمات';
+  return SVC.join(' · ');
+}
+// أجهزة خدمة معيّنة في المستشفيات المختارة
+const svcStat = name => stats([...new Set(RAW_ROOMS.filter(r => r.service === name).flatMap(r => (SEL.length ? SEL : ALL_SITES).flatMap(st => r.bySite.get(st) || [])))]);
+function openSvc() {
+  $('svcAll').checked = !SVC.length;
+  $('svcList').innerHTML = SERVICES.map(n => { const st = svcStat(n);
+    return '<label><input type="checkbox" value="' + esc(n) + '"' + (SVC.includes(n) ? ' checked' : '') + '><i class="fas ' + svcIcon(n) + ' si"></i> ' + esc(n) + '<small' + (st.down ? ' class="bad">' + st.down + ' متعطل' : '>' + st.up + '/' + st.total) + '</small></label>'; }).join('');
+  $('svcList').querySelectorAll('input').forEach(i => i.addEventListener('change', () => { $('svcAll').checked = !$('svcList').querySelector('input:checked'); }));
+  $('svcPanel').hidden = false;
+}
+$('svcAll').addEventListener('change', () => { if ($('svcAll').checked) $('svcList').querySelectorAll('input').forEach(i => { i.checked = false; }); });
+$('svcBtn').addEventListener('click', e => { e.stopPropagation(); $('pickPanel').hidden = true; if ($('svcPanel').hidden) openSvc(); else $('svcPanel').hidden = true; });
+$('svcCancel').addEventListener('click', () => { $('svcPanel').hidden = true; });
+$('svcApply').addEventListener('click', () => {
+  SVC = [...$('svcList').querySelectorAll('input:checked')].map(i => i.value);
+  applyService();
+  ROOM = ''; $('svcPanel').hidden = true; stopRotate(); render();
+});
+document.addEventListener('click', e => { if (!e.target.closest('.site-pick')) { $('pickPanel').hidden = true; $('svcPanel').hidden = true; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('pickPanel').hidden = true; $('svcPanel').hidden = true; } });
 
 // ===================== التحكم العام =====================
 function openSite(site, view, room) { SEL = [site]; VIEW = view || VIEW; ROOM = room || ''; stopRotate(); render(); }
@@ -603,16 +650,20 @@ function render() {
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === VIEW));
   $('pickLabel').textContent = pickLabel();
   $('pickBtn').title = effSites().join('، ');
+  $('svcLabel').textContent = svcLabel();
+  $('svcPick').classList.toggle('svc-none', !SVC.length);
+  $('svcPick').style.display = SERVICES.length > 1 || SVC.length ? '' : 'none';
   const down = stats(allCtrls()).down;
   $('faultDot').style.display = down ? '' : 'none';
   $('faultDot').textContent = down;
-  if (!ALL_ROOMS.length) {
+  if (!RAW_ROOMS.length) {
     $('view').innerHTML = '<div class="empty"><i class="fas fa-door-closed" style="font-size:2.4rem;display:block;margin-bottom:10px"></i>لا توجد غرف متابعة بعد.' +
       (profile.role === 'admin' ? '<br><a class="tbtn" href="admin_rooms.html"><i class="fas fa-plus"></i> أنشئ أول غرفة</a>' : '') + '</div>';
     return;
   }
   const site = effSites()[0];
-  if (isMulti()) $('view').innerHTML = VIEW === 'faults' ? faultsMulti() : VIEW === 'rooms' ? roomsMulti() : readyMulti();
+  if (!site) $('view').innerHTML = '<div class="empty"><i class="fas fa-filter-circle-xmark" style="font-size:2.4rem;display:block;margin-bottom:10px"></i>لا توجد غرف للخدمة المختارة في المستشفيات المختارة.</div>';
+  else if (isMulti()) $('view').innerHTML = VIEW === 'faults' ? faultsMulti() : VIEW === 'rooms' ? roomsMulti() : readyMulti();
   else $('view').innerHTML = VIEW === 'faults' ? faultsOne(site) : VIEW === 'rooms' ? roomsOne(site) : readyOne(site);
   bindView();
   const u = new URL(location.href);
@@ -620,6 +671,7 @@ function render() {
   if (VIEW !== 'ready') u.searchParams.set('view', VIEW);
   if (VIEW === 'rooms' && ROOM) u.searchParams.set('room', ROOM);
   SEL.forEach(s => u.searchParams.append('site', s));
+  SVC.forEach(s => u.searchParams.append('svc', s));
   if (document.body.classList.contains('tv')) u.searchParams.set('tv', '1');
   if (rotateTimer) u.searchParams.set('rotate', '1');
   history.replaceState(null, '', u);
@@ -643,6 +695,7 @@ async function refresh(full) {
 // التدوير: مستشفى واحد ← الجاهزية ثم الأعطال ثم كل غرفة؛ أكثر من مستشفى ← الجاهزية ثم الأعطال ثم الغرف (أعمدة)
 function rotateSteps() {
   if (isMulti()) return [{ v: 'ready' }, { v: 'faults' }, { v: 'rooms', room: '' }];
+  if (!effSites().length) return [{ v: VIEW }];
   return [{ v: 'ready' }, { v: 'faults' }].concat(roomsAt(effSites()[0]).map(r => ({ v: 'rooms', room: r.id })));
 }
 function stopRotate() { if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; } $('btnRotate').classList.remove('on'); }
