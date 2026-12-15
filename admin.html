@@ -3,89 +3,74 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>C-Panel - الإدارة الهندسية المركزية</title>
-
+<title>لوحة الإدارة - الإدارة الهندسية</title>
 <style>html { visibility: hidden; }</style>
-
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-
+<link href="theme.css" rel="stylesheet">
 <style>
-:root { --primary: #1e3a8a; --bg: #f1f5f9; --surface: #ffffff; }
-* { box-sizing: border-box; outline: none; text-decoration: none; }
-body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: #334155; margin: 0; padding: 0; }
-
-#adminHub { padding: 40px; max-width: 1200px; margin: 0 auto; }
-.hub-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; }
-.hub-header h1 { margin: 0; color: var(--primary); font-size: 2rem; font-weight: 800; }
-.btn-logout { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: 'Tajawal'; display: flex; align-items: center; gap: 8px; transition: 0.2s;}
-.btn-logout:hover { background: #fecaca; }
-
-.grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
-.tool-card { background: var(--surface); padding: 30px; border-radius: 12px; border: 1px solid #cbd5e1; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; transition: 0.3s; display: block; color: #334155; }
-.tool-card:hover { transform: translateY(-5px); border-color: var(--primary); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
-.tool-icon { font-size: 3rem; margin-bottom: 15px; }
-.tool-card h2 { margin: 0 0 10px 0; color: #0f172a; }
-.tool-card p { margin: 0; color: #64748b; font-size: 0.95rem; line-height: 1.5; }
+.tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.tool { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); transition: border-color .15s; }
+.tool:hover { border-color: var(--brand-600); }
+.tool .ic { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; background: var(--bgc); color: var(--fgc); }
+.tool h2 { margin: 0 0 4px; font-size: 1.02rem; font-weight: 800; color: var(--ink); }
+.tool p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.6; font-weight: 600; }
+.who { color: var(--muted); font-weight: 600; }
+.who b { direction: ltr; unicode-bidi: isolate; color: var(--ink-2); }
 </style>
 </head>
 <body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html">
+      <img src="TabukCluster.jpeg" alt="شعار تجمع تبوك الصحي" onerror="this.style.display='none'"/>
+      <div class="brand-t"><b>لوحة الإدارة</b><span>الإدارة الهندسية - الأجهزة الطبية</span></div>
+    </a>
+    <nav class="nav">
+      <a href="admin.html" class="on"><i class="fas fa-server"></i> الرئيسية</a>
+      <a href="admin_sites.html"><i class="fas fa-users-gear"></i> الحسابات</a>
+      <a href="admin_rooms.html"><i class="fas fa-door-open"></i> غرف المتابعة</a>
+      <a href="weekly_report.html"><i class="fas fa-chart-line"></i> التقرير الأسبوعي</a>
+      <a href="index.html"><i class="fas fa-arrow-up-right-from-square"></i> الموقع</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn btn-ghost-bad" id="btnLogout" title="تسجيل الخروج"><i class="fas fa-right-from-bracket"></i> <span class="lbl">خروج</span></button>
+    </div>
+  </div>
+</header>
+<script type="module">
+import { logout } from "./firebase-init.js";
+document.getElementById('btnLogout').addEventListener('click', logout);
+</script>
 
-<div id="adminHub">
-<div class="hub-header">
-<div>
-<h1><i class="fas fa-server"></i> C-Panel (الإدارة المركزية)</h1>
-<p style="margin:5px 0 0; color:#64748b;">أهلاً بك <span id="adminEmail" style="direction:ltr; display:inline-block;"></span>، اختر الأداة التي ترغب في إدارتها</p>
-</div>
-<div style="display: flex; gap: 10px;">
-<button class="btn-logout" id="btnLogout"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>
-</div>
-</div>
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>لوحة الإدارة</h1>
+      <p class="who">أهلاً <b id="adminEmail"></b> — اختر الأداة</p>
+    </div>
+  </div>
 
-<div class="grid-cards">
-<a href="pending_dashboard.html" class="tool-card" style="border-top: 5px solid #0284c7;">
-<div class="tool-icon" style="color: #0284c7;"><i class="fas fa-desktop"></i></div>
-<h2>شاشة المتابعة الحية والردود</h2>
-<p>الاطلاع اللحظي على تبريرات وأسباب تأخير الأعطال المكتوبة من المواقع (فلتر "بانتظار الإفادة").</p>
-</a>
+  <div class="section"><h2><i class="fas fa-sliders"></i> الإدارة</h2></div>
+  <div class="tools">
+    <a href="admin_sites.html" class="tool" style="--bgc:var(--warn-bg);--fgc:var(--warn)"><div class="ic"><i class="fas fa-users-gear"></i></div><div><h2>الحسابات</h2><p>حسابات مديري المواقع، وطلبات حسابات المشاهدة وصلاحيات المواقع.</p></div></a>
+    <a href="admin_rooms.html" class="tool" style="--bgc:var(--rooms-bg);--fgc:var(--rooms)"><div class="ic"><i class="fas fa-door-open"></i></div><div><h2>غرف المتابعة</h2><p>الغرف وأجهزتها ومواقعها، وإيميلات التنبيه، وروابط شاشات التلفزيون.</p></div></a>
+  </div>
 
-<a href="admin_rooms.html" class="tool-card" style="border-top: 5px solid #dc2626;">
-<div class="tool-icon" style="color: #dc2626;"><i class="fas fa-door-open"></i></div>
-<h2>غرف متابعة الأجهزة</h2>
-<p>إنشاء غرف (أشعة، أسنان، ...) بأرقام الكونترول، ومتابعة أي أمر عمل مفتوح عليها في شاشة واحدة.</p>
-</a>
-
-<a href="admin_pending.html" class="tool-card" style="border-top: 5px solid #16a34a;">
-<div class="tool-icon" style="color: #16a34a;"><i class="fas fa-sync-alt"></i></div>
-<h2>مزامنة النواقص ورفع الإكسل</h2>
-<p>رفع ملفات Pending Jobs لتحديث قاعدة البيانات وإغلاق الأوامر المنتهية تلقائياً.</p>
-</a>
-
-<a href="admin_sites.html" class="tool-card" style="border-top: 5px solid #eab308;">
-<div class="tool-icon" style="color: #eab308;"><i class="fas fa-user-shield"></i></div>
-<h2>إدارة حسابات مديري المواقع</h2>
-<p>إضافة حسابات مديري المستشفيات وربطها بمواقعها وإرسال روابط إعادة تعيين كلمة المرور.</p>
-</a>
-
-<a href="admin_maintenance.html" class="tool-card" style="border-top: 5px solid #7c3aed;">
-<div class="tool-icon" style="color: #7c3aed;"><i class="fas fa-file-excel"></i></div>
-<h2>رفع بيانات CM / PPM</h2>
-<p>رفع ملفات الصيانة التصحيحية والوقائية مباشرة من المتصفح لتحديث لوحتي CM و PPM فوراً بدون الحاجة لرفعها يدوياً على GitHub.</p>
-</a>
-
-<a href="admin_weekly_report.html" class="tool-card" style="border-top: 5px solid #0e7490;">
-<div class="tool-icon" style="color: #0e7490;"><i class="fas fa-chart-line"></i></div>
-<h2>التقرير الأسبوعي</h2>
-<p>رفع ملف I-Assets الأسبوعي والحصول على تقرير فوري بعدد الأوامر المستلمة والمنجزة والمفتوحة، مع إمكانية حفظه في أرشيف أسبوعي وطباعته.</p>
-</a>
-</div>
-</div>
+  <div class="section"><h2><i class="fas fa-chart-simple"></i> المتابعة والتقارير</h2></div>
+  <div class="tools">
+    <a href="pending_dashboard.html" class="tool" style="--bgc:var(--info-bg);--fgc:var(--info)"><div class="ic"><i class="fas fa-list-check"></i></div><div><h2>الأوامر المعلقة</h2><p>الأعطال المفتوحة وإفادات المواقع، وملاحظات الإدارة، والإخفاء عن حسابات المشاهدة.</p></div></a>
+    <a href="weekly_report.html" class="tool" style="--bgc:var(--cm-bg);--fgc:var(--cm)"><div class="ic"><i class="fas fa-chart-line"></i></div><div><h2>التقرير الأسبوعي</h2><p>يُحسب تلقائياً من بيانات المزامنة لأي أسبوع أو فترة تختارها، مع الطباعة والتصدير.</p></div></a>
+    <a href="rooms.html" class="tool" style="--bgc:var(--bad-bg);--fgc:var(--bad)"><div class="ic"><i class="fas fa-tv"></i></div><div><h2>شاشة الغرف</h2><p>جاهزية الأجهزة في الغرف والخدمات الحرجة حسب الموقع.</p></div></a>
+    <a href="index.html" class="tool" style="--bgc:var(--brand-50);--fgc:var(--brand)"><div class="ic"><i class="fas fa-gauge-high"></i></div><div><h2>لوحة القيادة</h2><p>مؤشرات الصيانة التصحيحية والوقائية ومقارنة المواقع.</p></div></a>
+  </div>
+  <p class="sync" style="margin-top:18px"><i class="fas fa-rotate"></i> بيانات أوامر العمل والصيانة تتحدّث تلقائياً كل ساعة من I-Assets، ومفيش حاجة لرفع ملفات إكسل.</p>
+</main>
 
 <script type="module">
-import { requireRole, logout } from "./firebase-init.js";
+import { requireRole } from "./firebase-init.js";
 const { profile } = await requireRole(['admin']);
 document.getElementById('adminEmail').textContent = profile.email;
-document.getElementById('btnLogout').addEventListener('click', logout);
 </script>
 </body>
 </html>

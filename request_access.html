@@ -8,27 +8,26 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
+<link href="theme.css" rel="stylesheet">
 <style>
-:root { --bg: #eef2f7; --surface: #ffffff; --text: #0f172a; --primary: #1e3a8a; --secondary: #64748b; --line: #e2e8f0; }
-* { box-sizing: border-box; outline: none; }
-body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--text); margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-.card { background: var(--surface); padding: 35px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,.2); width: 100%; max-width: 440px; }
-.card-head { text-align: center; margin-bottom: 22px; }
+body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 20% 0%, var(--brand-50), var(--bg) 60%); }
+.card { padding: 30px 32px; width: 100%; max-width: 440px; box-shadow: var(--shadow-lg); }
+.card-head { text-align: center; margin-bottom: 20px; }
 .card-head img { height: 56px; margin-bottom: 10px; }
-.card-head h2 { color: var(--primary); margin: 0 0 8px; font-size: 1.3rem; }
-.card-head p { color: var(--secondary); margin: 0; font-size: .9rem; line-height: 1.7; }
-.form-label { display: block; text-align: right; margin-bottom: 5px; font-weight: 700; color: #475569; font-size: .92rem; }
-.form-input { width: 100%; padding: 12px; margin-bottom: 16px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Tajawal'; font-size: 1rem; background: #f8fafc; }
-.form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,58,138,.1); }
+.card-head h2 { color: var(--brand); margin: 0 0 8px; font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.card-head p { color: var(--muted); margin: 0; font-size: .88rem; line-height: 1.8; font-weight: 600; }
+.form-label { display: block; margin-bottom: 5px; font-weight: 700; color: var(--muted); font-size: .82rem; }
+.form-input { width: 100%; padding: 11px 12px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; font-family: inherit; font-size: .95rem; background: var(--surface-2); color: var(--ink); outline: none; }
+.form-input:focus { border-color: var(--brand-600); background: #fff; box-shadow: 0 0 0 3px var(--brand-50); }
 .form-input.ltr { direction: ltr; text-align: left; }
-.btn-submit { width: 100%; background: var(--primary); color: #fff; border: none; padding: 14px; font-size: 1.05rem; font-weight: 700; border-radius: 8px; cursor: pointer; font-family: 'Tajawal'; transition: .2s; }
-.btn-submit:hover { background: #1e40af; }
-.btn-submit:disabled { background: #94a3b8; cursor: not-allowed; }
-#msgBox { display: none; margin-top: 16px; font-weight: 700; padding: 12px; border-radius: 8px; text-align: center; font-size: .9rem; line-height: 1.7; }
-.msg-error { color: #dc2626; background: #fee2e2; }
-.msg-success { color: #166534; background: #dcfce7; }
-.back-link { display: block; text-align: center; margin-top: 18px; color: #0284c7; font-weight: 700; font-size: .9rem; text-decoration: none; }
-.hint { font-size: .8rem; color: #94a3b8; margin: -10px 0 16px; }
+.btn-submit { width: 100%; background: var(--brand); color: #fff; border: none; padding: 13px; font-size: 1rem; font-weight: 800; border-radius: 10px; cursor: pointer; font-family: inherit; }
+.btn-submit:hover { background: #1b347c; }
+.btn-submit:disabled { background: var(--faint); cursor: not-allowed; }
+#msgBox { display: none; margin-top: 14px; font-weight: 700; padding: 12px; border-radius: 10px; text-align: center; font-size: .9rem; line-height: 1.7; }
+.msg-error { color: var(--bad); background: var(--bad-bg); }
+.msg-success { color: var(--good); background: var(--good-bg); }
+.back-link { display: block; text-align: center; margin-top: 16px; color: var(--brand-600); font-weight: 700; font-size: .88rem; }
+.hint { font-size: .78rem; color: var(--faint); margin: -8px 0 16px; font-weight: 600; }
 </style>
 </head>
 <body>

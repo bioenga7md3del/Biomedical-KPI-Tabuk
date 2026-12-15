@@ -7,39 +7,36 @@
 <style>html { visibility: hidden; }</style>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="theme.css" rel="stylesheet">
 <style>
-:root { --primary: #1e3a8a; --primary-2: #2563eb; --bg: #eef2f7; --surface: #fff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0; --green: #16a34a; --red: #dc2626; }
-* { box-sizing: border-box; }
-body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 50px; }
-a { text-decoration: none; }
-.header { background: var(--surface); padding: .8rem 2rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.header h1 { margin: 0; font-size: 1.25rem; color: var(--primary); font-weight: 800; }
-.header p { margin: 2px 0 0; color: var(--muted); font-weight: 700; font-size: .88rem; }
-.btn { background: #f1f5f9; color: var(--text); border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-family: 'Tajawal'; font-size: .88rem; }
-.btn:hover { background: #e2e8f0; }
-.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-.btn-primary:hover { background: #1e40af; }
-.btn-danger { background: #fee2e2; color: var(--red); border-color: #fca5a5; }
-.btn:disabled { opacity: .6; cursor: not-allowed; }
-.container { max-width: 1250px; margin: 1.5rem auto; padding: 0 1.5rem; display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.2rem; align-items: start; }
-@media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1.2rem 1.4rem; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
-.card h2 { margin: 0 0 12px; font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
-label { display: block; font-weight: 800; font-size: .88rem; margin: 12px 0 6px; }
-input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-family: 'Tajawal'; font-size: .95rem; background: #fff; }
-textarea { min-height: 190px; direction: ltr; text-align: left; font-family: Consolas, monospace; font-size: .88rem; }
+:root { --primary: var(--brand); --primary-2: var(--brand-600); --text: var(--ink); --green: var(--good); --red: var(--bad); }
+.container { max-width: 1480px; margin: 0 auto; padding: 18px 24px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .container { grid-template-columns: 1fr; padding: 14px 12px; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+.card h2 { margin: 0 0 10px; font-size: 1.05rem; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.card h2 i { color: var(--brand); }
+label { display: block; font-weight: 700; font-size: .8rem; color: var(--muted); margin: 12px 0 5px; }
+input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; font-family: inherit; font-size: .92rem; background: #fff; color: var(--ink); outline: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--brand-600); }
+textarea { min-height: 170px; direction: ltr; text-align: left; font-family: Consolas, monospace; font-size: .86rem; }
 .row2 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
-.hint { color: var(--muted); font-size: .8rem; font-weight: 600; margin-top: 4px; }
+.hint { color: var(--muted); font-size: .78rem; font-weight: 600; margin-top: 4px; line-height: 1.6; }
 .msg { margin-top: 12px; font-weight: 800; font-size: .9rem; }
-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-th, td { padding: 9px 8px; border-bottom: 1px solid #f1f5f9; text-align: right; vertical-align: middle; }
-th { background: #f8fafc; color: #475569; font-weight: 800; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .86rem; }
+th { background: var(--surface-2); color: var(--muted); font-weight: 800; font-size: .76rem; padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+td { padding: 9px 8px; border-bottom: 1px solid var(--line-2); text-align: right; vertical-align: middle; }
 .prev { max-height: 360px; overflow: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; }
-.ok { color: var(--green); font-weight: 800; }
-.miss { color: #b45309; font-weight: 800; }
+#roomsList { overflow-x: auto; }
+.ok { color: var(--good); font-weight: 800; }
+.miss { color: var(--warn); font-weight: 800; }
 .ltr { direction: ltr; text-align: right; }
-.name-in { padding: 6px 8px; font-size: .85rem; border-radius: 7px; min-width: 160px; }
+.name-in { padding: 6px 8px; font-size: .84rem; border-radius: 7px; min-width: 160px; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+.btn-primary:hover { background: #1b347c; }
+.btn-danger { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+td .btn { padding: 6px 9px; }
 textarea.small { min-height: 74px; }
 .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 600px) { .row-2, .row2 { grid-template-columns: 1fr; } }
@@ -52,19 +49,45 @@ textarea.small { min-height: 74px; }
 .link-out { display: flex; gap: 6px; margin-top: 10px; }
 .link-out input { direction: ltr; font-family: Consolas, monospace; font-size: .8rem; background: #f8fafc; }
 .tv-card { grid-column: 1 / -1; }
+
+.tag { background: var(--brand-50); color: var(--brand); }
+.tag.off { background: var(--line-2); color: var(--muted); }
+.check input { accent-color: var(--brand); }
+.sec { border-top: 1px dashed var(--line); }
+.sec h3 { color: var(--ink); }
+.link-out input { background: var(--surface-2); }
+.page-head { max-width: 1480px; margin: 0 auto; padding: 18px 24px 0; }
+@media (max-width: 900px) { .page-head { padding: 14px 12px 0; } }
 </style>
 </head>
 <body>
-<header class="header">
-<div>
-<h1><i class="fas fa-door-open"></i> إدارة غرف متابعة الأجهزة</h1>
-<p>أنشئ غرفة (مثل الأشعة أو الأسنان) وضع فيها أرقام الكونترول للأجهزة التي تريد متابعتها</p>
-</div>
-<div class="actions">
-<a href="rooms.html" class="btn btn-primary"><i class="fas fa-tv"></i> فتح شاشة الغرف</a>
-<a href="admin.html" class="btn"><i class="fas fa-arrow-right"></i> لوحة الإدارة</a>
-</div>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html">
+      <img src="TabukCluster.jpeg" alt="شعار تجمع تبوك الصحي" onerror="this.style.display='none'"/>
+      <div class="brand-t"><b>لوحة الإدارة</b><span>الإدارة الهندسية - الأجهزة الطبية</span></div>
+    </a>
+    <nav class="nav">
+      <a href="admin.html"><i class="fas fa-server"></i> الرئيسية</a>
+      <a href="admin_sites.html"><i class="fas fa-users-gear"></i> الحسابات</a>
+      <a href="admin_rooms.html" class="on"><i class="fas fa-door-open"></i> غرف المتابعة</a>
+      <a href="weekly_report.html"><i class="fas fa-chart-line"></i> التقرير الأسبوعي</a>
+      <a href="index.html"><i class="fas fa-arrow-up-right-from-square"></i> الموقع</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn btn-ghost-bad" id="btnLogout" title="تسجيل الخروج"><i class="fas fa-right-from-bracket"></i> <span class="lbl">خروج</span></button>
+    </div>
+  </div>
 </header>
+<script type="module">
+import { logout } from "./firebase-init.js";
+document.getElementById('btnLogout').addEventListener('click', logout);
+</script>
+
+<div class="page-head">
+<div><h1>غرف المتابعة</h1><p>أنشئ غرفة (مثل الأشعة أو الأسنان) وحط فيها أرقام الكونترول للأجهزة اللي عايز تتابعها، وإيميلات التنبيه.</p></div>
+<div class="actions"><a href="rooms.html" class="btn btn-primary"><i class="fas fa-tv"></i> فتح شاشة الغرف</a></div>
+</div>
 
 <div class="container">
 <div class="card">
