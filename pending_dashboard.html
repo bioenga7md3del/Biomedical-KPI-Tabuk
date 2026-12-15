@@ -252,6 +252,7 @@ th { background: #eee !important; position: static; }
 <div class="filter-grid">
 <div class="fg" style="grid-column: span 2; min-width:220px;"><label><i class="fas fa-magnifying-glass"></i> بحث (رقم أمر / جهاز / فني / موقع / إفادة)</label><input type="search" id="fSearch" placeholder="اكتب للبحث..."></div>
 <div class="fg"><label><i class="fas fa-hospital"></i> الموقع</label><select id="fSite"><option value="All">كل المواقع</option></select></div>
+<div class="fg"><label><i class="fas fa-layer-group"></i> الخدمة</label><select id="fSvc"><option value="All">كل الخدمات</option></select></div>
 <div class="fg"><label><i class="fas fa-building"></i> القسم</label><select id="fDept"><option value="All">كل الأقسام</option></select></div>
 <div class="fg"><label><i class="fas fa-user-gear"></i> الفني</label><select id="fTech"><option value="All">كل الفنيين</option></select></div>
 <div class="fg"><label><i class="fas fa-flag"></i> حالة الأمر</label><select id="fStatus"><option value="All">كل الحالات</option></select></div>
@@ -333,10 +334,13 @@ th { background: #eee !important; position: static; }
 
 <script type="module">
 import { requireRole, logout, db, esc } from "./firebase-init.js";
+import { loadServices, fillServiceSelect, inService } from "./services.js";
 import { collection, getDocs, query, where, doc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 // الدخول: الأدمن (يشوف كل المواقع)، أو حساب "مُشاهد" موافَق عليه (يشوف بس المواقع المحددة له)
 const { profile: PROFILE } = await requireRole(['admin', 'viewer']);
+let SVC = new Map();
+const svcReady = loadServices().then(m => { SVC = m; });
 
 // المواقع المسموح للمستخدم يشوفها: null = بدون تصفية (الأدمن أو مُشاهد بصلاحية "كل المواقع")
 const ALLOWED_SITES = (PROFILE.role === 'viewer' && PROFILE.sites !== 'ALL')
@@ -487,6 +491,7 @@ r._search = [r.id, r.controlNo, r.device, r.tech, r.site, r.dept, r.manufacturer
 MASTER.push(r);
 });
 fillSelect('fSite', uniq('site'));
+await svcReady; fillServiceSelect($('fSvc'), SVC, 'All');
 fillSelect('fDept', uniq('dept'));
 fillSelect('fTech', uniq('tech'));
 fillSelect('fStatus', uniq('status'), s => STATUS_AR[s] || s);
@@ -517,11 +522,12 @@ let QUICK = null;
 
 function getFiltered() {
 const q = $('fSearch').value.trim().toLowerCase();
-const site = $('fSite').value, dept = $('fDept').value, tech = $('fTech').value;
+const site = $('fSite').value, svc = $('fSvc').value, dept = $('fDept').value, tech = $('fTech').value;
 const st = $('fStatus').value, age = $('fAge').value, rep = $('fReply').value, fu = $('fUsage').value, fb = $('fBackup').value, fw = $('fWarranty').value;
 return MASTER.filter(r => {
 if (q && !r._search.includes(q)) return false;
 if (site !== 'All' && r.site !== site) return false;
+if (svc !== 'All' && !inService(SVC, svc, r.controlNo)) return false;
 if (dept !== 'All' && r.dept !== dept) return false;
 if (tech !== 'All' && r.tech !== tech) return false;
 if (st !== 'All' && r.status !== st) return false;
@@ -556,6 +562,7 @@ const parts = [];
 const add = (lbl, v) => parts.push(lbl + ': ' + v);
 if ($('fSearch').value.trim()) add('بحث', $('fSearch').value.trim());
 if ($('fSite').value !== 'All') add('الموقع', $('fSite').value);
+if ($('fSvc').value !== 'All') add('الخدمة', $('fSvc').value);
 if ($('fDept').value !== 'All') add('القسم', $('fDept').value);
 if ($('fTech').value !== 'All') add('الفني', $('fTech').value);
 if ($('fStatus').value !== 'All') add('الحالة', STATUS_AR[$('fStatus').value] || $('fStatus').value);
@@ -857,7 +864,7 @@ setTimeout(() => { window.print(); }, 400);
 };
 
 // ===== Filters wiring =====
-['fSite', 'fDept', 'fTech', 'fStatus', 'fAge', 'fReply', 'fUsage', 'fBackup', 'fWarranty'].forEach(id => $(id).addEventListener('change', window.applyFilters));
+['fSite', 'fSvc', 'fDept', 'fTech', 'fStatus', 'fAge', 'fReply', 'fUsage', 'fBackup', 'fWarranty'].forEach(id => $(id).addEventListener('change', window.applyFilters));
 let tm;
 $('fSearch').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(window.applyFilters, 200); });
 document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
@@ -868,7 +875,7 @@ window.applyFilters();
 }));
 window.resetFilters = () => {
 $('fSearch').value = '';
-['fSite', 'fDept', 'fTech', 'fStatus', 'fAge', 'fReply', 'fUsage', 'fBackup', 'fWarranty'].forEach(id => { $(id).value = 'All'; });
+['fSite', 'fSvc', 'fDept', 'fTech', 'fStatus', 'fAge', 'fReply', 'fUsage', 'fBackup', 'fWarranty'].forEach(id => { $(id).value = 'All'; });
 QUICK = null;
 document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
 window.applyFilters();

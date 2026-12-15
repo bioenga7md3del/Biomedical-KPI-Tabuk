@@ -71,6 +71,7 @@
     <div class="field"><label><i class="fas fa-calendar-day"></i> من</label><input type="date" id="fFrom"></div>
     <div class="field"><label><i class="fas fa-calendar-day"></i> إلى</label><input type="date" id="fTo"></div>
     <div class="field"><label><i class="fas fa-hospital"></i> الموقع</label><select id="fSite"><option value="">كل المواقع</option></select></div>
+    <div class="field"><label><i class="fas fa-layer-group"></i> الخدمة</label><select id="fSvc"><option value="">كل الخدمات</option></select></div>
   </div>
 
   <div id="loading" class="loading"><i class="fas fa-circle-notch fa-spin"></i><div>جاري تحميل البيانات...</div></div>
@@ -126,6 +127,7 @@
 <script type="module">
 import { requireRole } from "./firebase-init.js";
 import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
+import { loadServices, fillServiceSelect, inService } from "./services.js";
 import { normCm, markRepeats, cmSummary, groupBy, pct, fmtInt, fmt1, fmtPct, esc, shortSite, tone, cell, riskTag, sortTable, chartDefaults, COLORS, SLA_TARGET, DAY } from "./kpi.js";
 
 const { profile: PROFILE } = await requireRole(['admin', 'viewer']);
@@ -134,7 +136,7 @@ const ALLOWED = (PROFILE.role === 'viewer' && PROFILE.sites !== 'ALL') ? new Set
 
 const $ = id => document.getElementById(id);
 const charts = {};
-let ALL = [], VIEW = null;
+let ALL = [], VIEW = null, SVC = new Map();
 let SITE_ROWS = [], TECH_ROWS = [], TYPE_ROWS = [], OPEN_ROWS = [];
 const st = { sites: { key: 'total', dir: 'desc' }, techs: { key: 'total', dir: 'desc', limit: 25 }, types: { key: 'total', dir: 'desc', limit: 15 }, open: { key: 'age', dir: 'desc', limit: 300 } };
 const STATUS_AR = { 'Active': 'نشط', 'Assigned': 'مكلّف', 'Pending for Spare Part': 'بانتظار قطع غيار', 'Pending for Spare Parts': 'بانتظار قطع غيار', 'Pending for Approval': 'بانتظار الاعتماد', 'Approved': 'معتمد' };
@@ -157,7 +159,8 @@ function quickRange(v) {
 function setRange([f, e]) { $('fFrom').value = iso(f); $('fTo').value = iso(e); }
 
 try {
-  const loaded = await loadMaintenanceRows('cm');
+  const [loaded, svc] = await Promise.all([loadMaintenanceRows('cm'), loadServices()]);
+  SVC = svc;
   ALL = loaded.rows.map(normCm).filter(r => !ALLOWED || ALLOWED.has(r.site));
   markRepeats(ALL);
   if (loaded.meta && loaded.meta.updatedAt) $('syncLabel').textContent = 'آخر تحديث للبيانات: ' + fmtSync(loaded.meta.updatedAt);
@@ -166,6 +169,7 @@ try {
     setBadge(loaded.stale ? 'err' : 'ok', loaded.stale ? 'fa-triangle-exclamation' : 'fa-circle-check', loaded.stale ? 'نسخة محفوظة' : 'البيانات محدّثة');
     const sites = [...new Set(ALL.map(r => r.site))].sort((a, b) => a.localeCompare(b, 'ar'));
     $('fSite').innerHTML += sites.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+    fillServiceSelect($('fSvc'), SVC);
     setRange(quickRange('lastweek'));
     chartDefaults();
     render();
@@ -183,6 +187,7 @@ document.querySelectorAll('#fQuick button').forEach(b => b.addEventListener('cli
 }));
 ['fFrom', 'fTo'].forEach(id => $(id).addEventListener('change', () => { document.querySelectorAll('#fQuick button').forEach(x => x.classList.remove('on')); render(); }));
 $('fSite').addEventListener('change', render);
+$('fSvc').addEventListener('change', render);
 
 function trend(cur, prev, higherIsGood, unit = '') {
   if (prev == null || cur == null) return '&nbsp;';
@@ -199,8 +204,8 @@ function render() {
   const end = new Date(to.getTime() + DAY);              // نهاية اليوم الأخير
   const len = Math.round((end - from) / DAY);
   const pFrom = new Date(from.getTime() - len * DAY);
-  const site = $('fSite').value;
-  const base = site ? ALL.filter(r => r.site === site) : ALL;
+  const site = $('fSite').value, svc = $('fSvc').value;
+  const base = (site || svc) ? ALL.filter(r => (!site || r.site === site) && inService(SVC, svc, r.controlNo)) : ALL;
   const inP = base.filter(r => r.dFail && r.dFail >= from && r.dFail < end);
   const inPrev = base.filter(r => r.dFail && r.dFail >= pFrom && r.dFail < from);
   const signed = base.filter(r => r.dSign && r.dSign >= from && r.dSign < end);
@@ -208,7 +213,7 @@ function render() {
   const s = cmSummary(inP), sp = cmSummary(inPrev);
   VIEW = { from, to, inP, site };
 
-  $('periodLabel').textContent = (len === 1 ? fmtD(from) : fmtD(from) + ' – ' + fmtD(to)) + ' (' + len + ' يوم)' + (site ? ' · ' + site : '');
+  $('periodLabel').textContent = (len === 1 ? fmtD(from) : fmtD(from) + ' – ' + fmtD(to)) + ' (' + len + ' يوم)' + (site ? ' · ' + site : '') + (svc ? ' · ' + svc : '');
   $('k-total').textContent = fmtInt(s.total);
   $('t-total').innerHTML = trend(s.total, sp.total, false);
   $('k-closed').textContent = fmtInt(s.closed);

@@ -49,6 +49,19 @@ textarea.small { min-height: 74px; }
 .link-out { display: flex; gap: 6px; margin-top: 10px; }
 .link-out input { direction: ltr; font-family: Consolas, monospace; font-size: .8rem; background: #f8fafc; }
 .tv-card { grid-column: 1 / -1; }
+.dsearch { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); }
+.dsearch-row { display: grid; grid-template-columns: 1fr 200px; gap: 8px; }
+@media (max-width: 600px) { .dsearch-row { grid-template-columns: 1fr; } }
+.dsearch .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.dsearch .quick button { padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: .8rem; font-weight: 700; color: var(--ink); cursor: pointer; }
+.dsearch .quick button:hover { border-color: var(--brand); color: var(--brand); }
+.dres { max-height: 300px; overflow: auto; margin-top: 8px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+.dres td { padding: 6px 8px; font-size: .82rem; }
+.dres td:first-child, .dres th:first-child { width: 30px; }
+.dres input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--brand); }
+.dres tr.in td { color: var(--faint); }
+.dres-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.dres-bar .hint { margin: 0 0 0 auto; }
 .tv-sites { display: flex; flex-wrap: wrap; gap: 6px; }
 .tv-sites label { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; font-size: .84rem; color: var(--ink); cursor: pointer; background: #fff; }
 .tv-sites label:has(input:checked) { border-color: var(--brand); background: var(--brand-50); color: var(--brand); }
@@ -101,6 +114,8 @@ document.getElementById('btnLogout').addEventListener('click', logout);
 <div><label>الأيقونة</label>
 <select id="fIcon">
 <option value="fa-x-ray">أشعة</option>
+<option value="fa-magnet">رنين مغناطيسي</option>
+<option value="fa-circle-dot">أشعة مقطعية</option>
 <option value="fa-tooth">أسنان</option>
 <option value="fa-heart-pulse">قلب / مراقبة</option>
 <option value="fa-lungs">تنفس</option>
@@ -125,6 +140,18 @@ document.getElementById('btnLogout').addEventListener('click', logout);
 <label>أرقام الكونترول</label>
 <textarea id="fCtrls" placeholder="KFSH/RAD/12345&#10;AMLUJ/RADIOLOGY/9203&#10;..."></textarea>
 <div class="hint">رقم في كل سطر، أو مفصولة بفاصلة. تُتجاهل المسافات والتكرار.</div>
+<div class="dsearch">
+<label style="margin-top:0"><i class="fas fa-magnifying-glass"></i> إضافة أجهزة بالبحث</label>
+<div class="dsearch-row">
+<input id="dQ" placeholder="اسم الجهاز أو رقم الكونترول أو القسم... مثال: MRI أو Ventilator">
+<select id="dSite"><option value="">كل المواقع</option></select>
+</div>
+<div class="quick"><span class="hint" style="margin:0">بحث سريع:</span>
+<button type="button" data-q="@MRI"><i class="fas fa-magnet"></i> رنين مغناطيسي</button>
+<button type="button" data-q="@CT"><i class="fas fa-circle-dot"></i> أشعة مقطعية</button>
+</div>
+<div id="dOut"></div>
+</div>
 <div class="sec">
 <h3><i class="fas fa-bell"></i> تنبيهات الأعطال</h3>
 <label class="check"><input type="checkbox" id="fAlerts" checked> إرسال تنبيه لما جهاز في الغرفة يتعطل، ولما يرجع يشتغل</label>
@@ -170,8 +197,8 @@ const norm = s => String(s || '').replace(/\s+/g, '').toUpperCase();
 let ROOMS = [];
 let EDIT_ID = null;
 let NAMES = {};
-const DEFAULT_SERVICES = ['الأشعة', 'المختبر', 'الأسنان', 'العناية المركزة', 'الطوارئ', 'العمليات', 'الغسيل الكلوي', 'القلب', 'الأطفال وحديثي الولادة', 'التعقيم'];
-const SVC_ICON = { 'الأشعة': 'fa-x-ray', 'المختبر': 'fa-flask-vial', 'الأسنان': 'fa-tooth', 'العناية المركزة': 'fa-bed-pulse', 'الطوارئ': 'fa-kit-medical', 'العمليات': 'fa-syringe', 'الغسيل الكلوي': 'fa-droplet', 'القلب': 'fa-heart-pulse', 'الأطفال وحديثي الولادة': 'fa-baby' };   // اسم معروض مخصص لكل رقم كونترول (اختياري)
+const DEFAULT_SERVICES = ['الأشعة', 'المختبر', 'الأسنان', 'العناية المركزة', 'الطوارئ', 'العمليات', 'الغسيل الكلوي', 'القلب', 'الأطفال وحديثي الولادة', 'التعقيم', 'الرنين المغناطيسي', 'الأشعة المقطعية'];
+const SVC_ICON = { 'الأشعة': 'fa-x-ray', 'المختبر': 'fa-flask-vial', 'الأسنان': 'fa-tooth', 'العناية المركزة': 'fa-bed-pulse', 'الطوارئ': 'fa-kit-medical', 'العمليات': 'fa-syringe', 'الغسيل الكلوي': 'fa-droplet', 'القلب': 'fa-heart-pulse', 'الأطفال وحديثي الولادة': 'fa-baby', 'الرنين المغناطيسي': 'fa-magnet', 'الرنين': 'fa-magnet', 'الأشعة المقطعية': 'fa-circle-dot', 'المقطعية': 'fa-circle-dot' };   // اسم معروض مخصص لكل رقم كونترول (اختياري)
 let DIRECTORY = null;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -195,6 +222,7 @@ async function ensureDirectory() {
   for (const r of ppm.rows.concat(cm.rows)) { const k = norm(r.controlNo); if (k) DIRECTORY.set(k, r); }
   const sites = [...new Set([...DIRECTORY.values()].map(r => r.site).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
   $('siteList').innerHTML = sites.map(x => '<option value="' + esc(x) + '">').join('');
+  $('dSite').innerHTML = '<option value="">كل المواقع</option>' + sites.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('');
   return DIRECTORY;
 }
 
@@ -220,14 +248,69 @@ async function renderPreview() {
   }));
 }
 $('fService').addEventListener('change', () => { const ic = SVC_ICON[$('fService').value.trim()]; if (ic && [...$('fIcon').options].some(o => o.value === ic)) $('fIcon').value = ic; });
-$('fCtrls').addEventListener('input', () => { clearTimeout(prevTimer); prevTimer = setTimeout(renderPreview, 400); });
+$('fCtrls').addEventListener('input', () => { clearTimeout(prevTimer); prevTimer = setTimeout(() => { renderPreview(); renderSearch(); }, 400); });
+
+// ===== البحث عن الأجهزة بالاسم =====
+// بحث سريع: الرنين والمقطعية متسجلين بأسماء مختلفة في I-Assets، فبنطابق كل الأشكال المعروفة
+const PRESETS = {
+  '@MRI': { svc: 'الرنين المغناطيسي', re: /magnetic\s*resonance|\bmri\b/i },
+  '@CT': { svc: 'الأشعة المقطعية', re: /\bct\b|computed\s*tomograph|\bcat\s*scan|\(16555\)/i }
+};
+const MAX_RES = 150;
+let RES = [], searchTimer;
+function searchDevices() {
+  const q = $('dQ').value.trim(), site = $('dSite').value;
+  const preset = PRESETS[q.toUpperCase()];
+  const terms = preset ? [] : q.toLowerCase().split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const [k, r] of DIRECTORY) {
+    if (site && r.site !== site) continue;
+    if (preset) { if (!preset.re.test(r.device || '')) continue; }
+    else { const hay = (k + ' ' + (r.device || '') + ' ' + (r.dept || '') + ' ' + (r.site || '')).toLowerCase(); if (!terms.every(t => hay.includes(t))) continue; }
+    out.push({ k, r });
+  }
+  return out.sort((x, y) => (x.r.site || '').localeCompare(y.r.site || '', 'ar') || x.k.localeCompare(y.k));
+}
+async function renderSearch() {
+  const box = $('dOut');
+  if (!$('dQ').value.trim()) { box.innerHTML = ''; return; }
+  if (!DIRECTORY) { box.innerHTML = '<div class="hint">جاري تحميل بيانات الأجهزة...</div>'; await ensureDirectory(); }
+  const res = searchDevices();
+  const inList = new Set(parseCtrls($('fCtrls').value));
+  RES = res.slice(0, MAX_RES);
+  if (!res.length) { box.innerHTML = '<div class="hint" style="margin-top:8px">مفيش أجهزة مطابقة في بيانات CM/PPM.</div>'; return; }
+  const fresh = RES.filter(x => !inList.has(x.k)).length;
+  box.innerHTML = '<div class="dres"><table><thead><tr><th><input type="checkbox" id="dAll"' + (fresh ? '' : ' disabled') + ' title="تحديد الكل"></th><th>رقم الكونترول</th><th>الجهاز</th><th>الموقع</th></tr></thead><tbody>' +
+    RES.map((x, i) => { const has = inList.has(x.k); return '<tr' + (has ? ' class="in" title="مضاف بالفعل"' : '') + '><td><input type="checkbox" data-i="' + i + '"' + (has ? ' checked disabled' : '') + '></td><td class="ltr">' + esc(x.k) + '</td><td>' + esc(x.r.device || '') + '</td><td>' + esc([x.r.site, x.r.dept].filter(Boolean).join(' · ')) + '</td></tr>'; }).join('') +
+    '</tbody></table></div><div class="dres-bar"><button type="button" class="btn btn-primary" id="dAdd" disabled><i class="fas fa-plus"></i> إضافة المحدد</button>' +
+    '<button type="button" class="btn" id="dAddAll"' + (fresh ? '' : ' disabled') + '><i class="fas fa-layer-group"></i> إضافة الكل (' + fresh + ')</button>' +
+    '<span class="hint">' + res.length + ' جهاز' + (res.length > MAX_RES ? ' · معروض أول ' + MAX_RES + '، ضيّق البحث' : '') + (RES.length - fresh > 0 ? ' · ' + (RES.length - fresh) + ' مضاف بالفعل' : '') + '</span></div>';
+  const boxes = () => [...box.querySelectorAll('tbody input:not(:disabled)')];
+  const sync = () => { const n = boxes().filter(c => c.checked).length; $('dAdd').disabled = !n; $('dAdd').innerHTML = '<i class="fas fa-plus"></i> إضافة المحدد' + (n ? ' (' + n + ')' : ''); };
+  box.querySelectorAll('tbody input').forEach(c => c.addEventListener('change', sync));
+  const all = $('dAll'); all.addEventListener('change', () => { boxes().forEach(c => c.checked = all.checked); sync(); });
+  $('dAdd').addEventListener('click', () => addCtrls(boxes().filter(c => c.checked).map(c => RES[+c.dataset.i].k)));
+  $('dAddAll').addEventListener('click', () => addCtrls(RES.filter(x => !inList.has(x.k)).map(x => x.k)));
+}
+function addCtrls(list) {
+  if (!list.length) return;
+  const cur = parseCtrls($('fCtrls').value);
+  $('fCtrls').value = cur.concat(list.filter(c => !cur.includes(c))).join('\n');
+  renderPreview(); renderSearch();
+}
+$('dQ').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderSearch, 250); });
+$('dSite').addEventListener('change', renderSearch);
+document.querySelectorAll('.dsearch .quick button').forEach(b => b.addEventListener('click', () => {
+  $('dQ').value = b.dataset.q; renderSearch();
+  if (!$('fService').value.trim()) { $('fService').value = PRESETS[b.dataset.q].svc; $('fService').dispatchEvent(new Event('change')); }
+}));
 
 function resetForm() {
   EDIT_ID = null; NAMES = {};
   $('fName').value = ''; $('fCtrls').value = ''; $('fService').value = ''; $('fIcon').value = 'fa-x-ray'; $('fOrder').value = String(ROOMS.length + 1);
   $('fSite').value = ''; $('fEmails').value = ''; $('fPhones').value = ''; $('fAlerts').checked = true;
   $('formTitle').innerHTML = '<i class="fas fa-plus-circle"></i> غرفة جديدة';
-  $('preview').innerHTML = ''; $('msg').textContent = '';
+  $('preview').innerHTML = ''; $('msg').textContent = ''; $('dQ').value = ''; $('dOut').innerHTML = '';
 }
 $('btnNew').addEventListener('click', resetForm);
 
@@ -302,6 +385,7 @@ $('btnSave').addEventListener('click', async () => {
     NAMES = {};
     $('fName').value = ''; $('fCtrls').value = ''; $('fService').value = ''; $('preview').innerHTML = ''; $('fOrder').value = String(ROOMS.length + 1);
     $('fSite').value = ''; $('fEmails').value = ''; $('fPhones').value = ''; $('fAlerts').checked = true;
+    $('dQ').value = ''; $('dOut').innerHTML = '';
   } catch (e) {
     console.error(e);
     msg.style.color = 'var(--red)';
