@@ -114,10 +114,10 @@ document.getElementById('btnLogout').addEventListener('click', logout);
 <input id="fService" list="svcList" placeholder="اختر أو اكتب خدمة جديدة: الأشعة، المختبر، الأسنان...">
 <datalist id="svcList"></datalist>
 <div class="hint">الغرف التي لها نفس الخدمة تُجمع معاً في شاشة الجاهزية (مثلاً كل غرف الأشعة في كل المستشفيات تحت خدمة «الأشعة»).</div>
-<label>الموقع</label>
-<input id="fSite" list="siteList" placeholder="اتركه فارغاً ليُحدَّد تلقائياً من مواقع الأجهزة">
+<label>موقع احتياطي <span style="font-weight:600">(اختياري)</span></label>
+<input id="fSite" list="siteList" placeholder="للأجهزة غير الموجودة في بيانات I-Assets فقط">
 <datalist id="siteList"></datalist>
-<div class="hint" id="siteHint">الغرف تُقسَّم في شاشة العرض حسب الموقع. لو تركته فارغاً يُستخدم الموقع الأكثر تكراراً بين أجهزة الغرفة.</div>
+<div class="hint" id="siteHint">موقع كل جهاز يُؤخذ تلقائياً من بياناته، فالغرفة اللي فيها أجهزة من أكتر من مستشفى تظهر في كل موقع بأجهزته فقط. الحقل ده يُستخدم بس للجهاز اللي ملوش موقع في البيانات.</div>
 <label>أرقام الكونترول</label>
 <textarea id="fCtrls" placeholder="KFSH/RAD/12345&#10;AMLUJ/RADIOLOGY/9203&#10;..."></textarea>
 <div class="hint">رقم في كل سطر، أو مفصولة بفاصلة. تُتجاهل المسافات والتكرار.</div>
@@ -173,15 +173,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const splitList = t => [...new Set(String(t || '').split(/[\n,;،\s]+/).map(x => x.trim()).filter(Boolean))];
 const parseEmails = t => splitList(t).map(e => e.toLowerCase());
 const parsePhones = t => [...new Set(String(t || '').split(/[\n,;،]+/).map(p => p.replace(/[^\d+]/g, '')).filter(p => p.length >= 8))];
-// الموقع الأكثر تكراراً بين أجهزة الغرفة
-function guessSite(ctrls) {
-  if (!DIRECTORY) return '';
-  const cnt = {};
-  ctrls.forEach(c => { const r = DIRECTORY.get(c); if (r && r.site) cnt[r.site] = (cnt[r.site] || 0) + 1; });
-  const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
-  return best ? best[0] : '';
-}
-const roomSite = r => r.site || guessSite((r.controlNos || []).map(norm)) || 'غير محدد';
+// مواقع الغرفة = مواقع أجهزتها (من البيانات، وإلا الموقع الاحتياطي للغرفة)
+const devSiteIn = (r, c) => (DIRECTORY && DIRECTORY.get(c) && DIRECTORY.get(c).site) || r.site || 'موقع غير محدد';
+const roomSites = r => [...new Set((r.controlNos || []).map(norm).map(c => devSiteIn(r, c)))].sort((a, b) => a.localeCompare(b, 'ar'));
 
 function parseCtrls(text) {
   const seen = new Set(), out = [];
@@ -207,8 +201,6 @@ async function renderPreview() {
   $('preview').innerHTML = '<div class="hint">جاري مطابقة الأرقام...</div>';
   const dir = await ensureDirectory();
   const found = list.filter(c => dir.has(c)).length;
-  const g = guessSite(list);
-  $('fSite').placeholder = g ? 'تلقائي: ' + g : 'اتركه فارغاً ليُحدَّد تلقائياً من مواقع الأجهزة';
   $('preview').innerHTML = '<div class="hint" style="margin-top:12px">' + list.length + ' رقم · <span class="ok">' + found + ' معروف</span>' +
     (list.length - found ? ' · <span class="miss">' + (list.length - found) + ' غير موجود في بيانات CM/PPM (تأكد من كتابته)</span>' : '') + '</div>' +
     '<div class="hint" style="margin-top:6px">اكتب في «الاسم المعروض» اسماً تختاره للجهاز ليظهر في شاشة الغرفة بدل اسم I-Assets (اتركه فارغاً لاستخدام الاسم الأصلي).</div>' +
@@ -229,7 +221,6 @@ function resetForm() {
   EDIT_ID = null; NAMES = {};
   $('fName').value = ''; $('fCtrls').value = ''; $('fService').value = ''; $('fIcon').value = 'fa-x-ray'; $('fOrder').value = String(ROOMS.length + 1);
   $('fSite').value = ''; $('fEmails').value = ''; $('fPhones').value = ''; $('fAlerts').checked = true;
-  $('fSite').placeholder = 'اتركه فارغاً ليُحدَّد تلقائياً من مواقع الأجهزة';
   $('formTitle').innerHTML = '<i class="fas fa-plus-circle"></i> غرفة جديدة';
   $('preview').innerHTML = ''; $('msg').textContent = '';
 }
@@ -244,7 +235,7 @@ async function loadRooms() {
   if (!ROOMS.length) { $('roomsList').innerHTML = '<div class="hint">لا توجد غرف بعد. أنشئ أول غرفة من النموذج.</div>'; return; }
   fillTvSelects();
   $('roomsList').innerHTML = '<table><thead><tr><th>#</th><th>الغرفة</th><th>الموقع</th><th>الخدمة</th><th>الأجهزة</th><th>التنبيه</th><th></th></tr></thead><tbody>' +
-    ROOMS.map(r => { const ne = (r.emails || []).length; return '<tr><td>' + esc(r.order ?? '') + '</td><td><i class="fas ' + esc(r.icon || 'fa-door-open') + '"></i> ' + esc(r.name) + '</td><td>' + esc(roomSite(r)) + (r.site ? '' : ' <span class="hint">(تلقائي)</span>') + '</td><td>' + (r.service ? esc(r.service) : '<span class="miss">بدون خدمة</span>') + '</td><td>' + (r.controlNos || []).length + '</td>' +
+    ROOMS.map(r => { const ne = (r.emails || []).length; return '<tr><td>' + esc(r.order ?? '') + '</td><td><i class="fas ' + esc(r.icon || 'fa-door-open') + '"></i> ' + esc(r.name) + '</td><td>' + roomSites(r).map(esc).join('<br>') + '</td><td>' + (r.service ? esc(r.service) : '<span class="miss">بدون خدمة</span>') + '</td><td>' + (r.controlNos || []).length + '</td>' +
       '<td>' + (r.alerts !== false && ne ? '<span class="tag" title="' + esc((r.emails || []).join('، ')) + '"><i class="fas fa-envelope"></i> ' + ne + '</span>' : '<span class="tag off">لا يوجد</span>') + '</td>' +
       '<td class="actions"><a class="btn" href="rooms.html?view=rooms&room=' + encodeURIComponent(r.id) + '" title="عرض"><i class="fas fa-eye"></i></a>' +
       '<button class="btn" data-tv="' + esc(r.id) + '" title="رابط التلفزيون لهذه الغرفة"><i class="fas fa-tv"></i></button>' +
@@ -316,14 +307,14 @@ $('btnSave').addEventListener('click', async () => {
 // ===== روابط التلفزيون =====
 function fillTvSelects() {
   const cur = $('tvSite').value;
-  const sites = [...new Set(ROOMS.map(roomSite))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const sites = [...new Set(ROOMS.flatMap(roomSites))].sort((a, b) => a.localeCompare(b, 'ar'));
   $('tvSite').innerHTML = '<option value="">كل المواقع</option>' + sites.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('');
   if (sites.includes(cur)) $('tvSite').value = cur;
   fillTvRooms();
 }
 function fillTvRooms() {
   const site = $('tvSite').value, cur = $('tvRoom').value;
-  const list = ROOMS.filter(r => !site || roomSite(r) === site);
+  const list = ROOMS.filter(r => !site || roomSites(r).includes(site));
   $('tvRoom').innerHTML = '<option value="">كل الغرف (تدوير)</option>' + list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>').join('');
   if (list.some(r => r.id === cur)) $('tvRoom').value = cur;
   buildTvUrl();
@@ -333,7 +324,7 @@ function buildTvUrl() {
   const site = $('tvSite').value, room = $('tvRoom').value;
   $('tvRotate').disabled = !!room;
   if (room) { u.searchParams.set('view', 'rooms'); u.searchParams.set('room', room); }
-  else if (site) u.searchParams.set('site', site);
+  if (site) u.searchParams.set('site', site);
   u.searchParams.set('tv', '1');
   if (!room && $('tvRotate').checked) u.searchParams.set('rotate', '1');
   $('tvUrl').value = u.href; $('tvOpen').href = u.href;

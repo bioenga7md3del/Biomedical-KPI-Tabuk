@@ -92,6 +92,11 @@ body.tv .view-btn.active { background: #1d4ed8; }
 .site-chips .chip.active .n { background: rgba(255,255,255,.2); color: #fff; }
 
 /* قائمة الأعطال */
+.site-sec { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 22px 0 10px; padding: 8px 14px; background: var(--brand-50); border-radius: 12px; color: var(--brand); font-size: 1.05rem; cursor: pointer; }
+.site-sec b { font-weight: 800; }
+.site-sec .n, .site-sec .cnt { font-size: .8rem; font-weight: 800; color: var(--muted); background: var(--surface); padding: 2px 9px; border-radius: 99px; }
+.site-sec .n.bad { color: var(--bad); }
+body.tv .site-sec { background: rgba(147,168,216,.12); color: var(--ink); }
 .sec-title { display: flex; align-items: center; gap: 9px; font-size: 1.05rem; font-weight: 800; margin: 18px 0 10px; }
 .sec-title .cnt { color: var(--muted); font-size: .85rem; }
 .faults { display: flex; flex-direction: column; gap: 8px; }
@@ -270,26 +275,41 @@ async function loadRooms() {
   }).sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || String(a.name).localeCompare(String(b.name), 'ar'));
 }
 
-// موقع الغرفة: المحدد في الإدارة، وإلا الموقع الأكثر تكراراً بين أجهزتها
-function roomSite(r) {
-  if (r.setSite) return r.setSite;
-  const cnt = {};
-  r.controlNos.forEach(c => { const s = (DIRECTORY.get(c) || {}).site; if (s) cnt[s] = (cnt[s] || 0) + 1; });
-  const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
-  return best ? best[0] : NO_SITE;
+// موقع كل جهاز من بياناته في I-Assets؛ والموقع المحدد للغرفة في الإدارة يُستخدم فقط للجهاز غير الموجود في البيانات.
+// الغرفة الواحدة قد تضم أجهزة من أكثر من موقع: r.bySite = موقع ← أجهزته
+let SITE_OF = new Map();
+const siteOf = c => SITE_OF.get(c) || NO_SITE;
+// غرف موقع معيّن، كل غرفة بأجهزة هذا الموقع فقط
+const roomsAt = site => ALL_ROOMS.filter(r => r.bySite.has(site)).map(r => ({ ...r, controlNos: r.bySite.get(site), sites: [site], site }));
+function servicesOf(rooms) {
+  const order = [];
+  rooms.forEach(r => { if (!order.includes(r.service)) order.push(r.service); });
+  return order.map(s => ({ name: s, rooms: rooms.filter(r => r.service === s) }));
 }
+const sortSites = list => list.sort((a, b) => a === NO_SITE ? 1 : b === NO_SITE ? -1 : a.localeCompare(b, 'ar'));
 // تطبيق فلتر الموقع: كل الشاشات تشتغل على ROOMS و SERVICES بعد التصفية
 function applySite() {
-  ALL_ROOMS.forEach(r => { r.site = roomSite(r); });
-  SITES = [...new Set(ALL_ROOMS.map(r => r.site))].sort((a, b) => a === NO_SITE ? 1 : b === NO_SITE ? -1 : a.localeCompare(b, 'ar'));
+  SITE_OF = new Map();
+  ALL_ROOMS.forEach(r => {
+    r.bySite = new Map();
+    r.controlNos.forEach(c => {
+      if (!SITE_OF.has(c)) SITE_OF.set(c, (DIRECTORY.get(c) || {}).site || r.setSite || NO_SITE);
+      const k = SITE_OF.get(c);
+      if (!r.bySite.has(k)) r.bySite.set(k, []);
+      r.bySite.get(k).push(c);
+    });
+    r.sites = sortSites([...r.bySite.keys()]);
+    r.site = r.sites.join('، ');
+  });
+  SITES = sortSites([...new Set(ALL_ROOMS.flatMap(r => r.sites))]);
   if (SITE && !SITES.includes(SITE)) SITE = '';
-  ROOMS = SITE ? ALL_ROOMS.filter(r => r.site === SITE) : ALL_ROOMS.slice();
-  const order = [];
-  ROOMS.forEach(r => { if (!order.includes(r.service)) order.push(r.service); });
-  SERVICES = order.map(s => ({ name: s, rooms: ROOMS.filter(r => r.service === s) }));
+  ROOMS = SITE ? roomsAt(SITE) : ALL_ROOMS.slice();
+  SERVICES = servicesOf(ROOMS);
 }
+// عرض "كل المواقع" مع أكثر من موقع: نفصل كل شيء حسب الموقع
+const splitBySite = () => !SITE && SITES.length > 1;
 const shortSite = s => String(s || '').replace(/^مستشف[ىي]\s+/, '').replace(/\s+العام$/, '');
-const siteCtrls = site => [...new Set(ALL_ROOMS.filter(r => r.site === site).flatMap(r => r.controlNos))];
+const siteCtrls = site => [...new Set(ALL_ROOMS.flatMap(r => r.bySite.get(site) || []))];
 function siteChips() {
   if (SITES.length < 2) return '';
   return '<div class="chips site-chips"><button class="chip' + (!SITE ? ' active' : '') + '" data-site=""><i class="fas fa-hospital"></i> كل المواقع</button>' +
@@ -298,7 +318,7 @@ function siteChips() {
 
 async function loadDirectory() {
   const [cm, ppm] = await Promise.all([loadMaintenanceRows('cm').catch(() => ({ rows: [] })), loadMaintenanceRows('ppm').catch(() => ({ rows: [] }))]);
-  const watched = new Set(ROOMS.flatMap(r => r.controlNos));
+  const watched = new Set(ALL_ROOMS.flatMap(r => r.controlNos));
   const dir = new Map(), hist = new Map();
   for (const r of ppm.rows) { const k = norm(r.controlNo); if (k) dir.set(k, { device: r.device, site: r.site, dept: r.dept }); }
   for (const r of cm.rows) {
@@ -370,30 +390,37 @@ function svcChips(target) {
     SERVICES.map(s => { const st = stats(svcCtrls(s)); return '<button class="chip' + (SERVICE === s.name ? ' active' : '') + '" data-svc="' + esc(s.name) + '"><i class="fas ' + svcIcon(s.name) + '"></i> ' + esc(s.name) + '<span class="n' + (st.down ? ' bad' : '') + '">' + (st.down ? st.down + ' متعطل' : st.ready + '%') + '</span></button>'; }).join('') + '</div>';
 }
 function bindChips() {
-  document.querySelectorAll('.chip[data-site]').forEach(b => b.addEventListener('click', () => { SITE = b.dataset.site; SERVICE = ''; ROOM = ''; applySite(); stopRotate(); render(); }));
+  document.querySelectorAll('.chip[data-site], .site-sec').forEach(b => b.addEventListener('click', () => { SITE = b.dataset.site; SERVICE = ''; ROOM = ''; applySite(); stopRotate(); render(); }));
   document.querySelectorAll('.chip[data-svc]').forEach(b => b.addEventListener('click', () => { SERVICE = b.dataset.svc; if (VIEW === 'rooms') ROOM = ''; stopRotate(); render(); }));
 }
 
 // ===================== شاشة الجاهزية =====================
+function servicesGrid(services, site) {
+  return '<div class="services">' + services.map(s => {
+    const ss = stats(svcCtrls(s));
+    return '<div class="svc"><div class="svc-head">' + ring(ss.ready) + '<div><h3><i class="fas ' + svcIcon(s.name) + '"></i> ' + esc(s.name) + '</h3><p>' + ss.up + ' / ' + ss.total + ' جهاز يعمل' + (ss.down ? ' · <span style="color:var(--bad)">' + ss.down + ' متعطل</span>' : '') + '</p></div></div>' +
+      s.rooms.map(r => { const rs = stats(r.controlNos); return '<div class="room-line" data-room="' + esc(r.id) + '" data-site="' + esc(site || '') + '"><span>' + esc(r.name) + '</span><div class="bar"><i style="width:' + rs.ready + '%;background:' + readyColor(rs.ready) + '"></i></div><span class="num">' + rs.ready + '% · ' + rs.up + '/' + rs.total + '</span></div>'; }).join('') +
+      '</div>';
+  }).join('') + '</div>';
+}
+function siteHead(s, extra) {
+  const ss = stats(siteCtrls(s));
+  return '<div class="site-sec" data-site="' + esc(s) + '"><i class="fas fa-hospital"></i> <b>' + esc(s) + '</b><span class="n' + (ss.down ? ' bad' : '') + '">' + ss.ready + '% · ' + ss.up + '/' + ss.total + ' يعمل' + (ss.down ? ' · ' + ss.down + ' متعطل' : '') + '</span>' + (extra || '') + '</div>';
+}
 function viewReady() {
   const st = stats(allCtrls());
   let h = siteChips() + '<div class="overall">' + ring(st.ready, 120, 12) + '<div><h2>' + (SITE ? 'جاهزية الأجهزة · ' + esc(SITE) : 'الجاهزية العامة للأجهزة تحت المتابعة') + '</h2><p>' + st.up + ' جهاز يعمل من ' + st.total + ' · ' + st.down + ' متعطل الآن · ' + (SITE ? '' : SITES.length + ' موقع · ') + SERVICES.length + ' خدمة · ' + ROOMS.length + ' غرفة</p></div></div>';
-  if (!SITE && SITES.length > 1) {
-    h += '<div class="sec-title"><i class="fas fa-hospital" style="color:var(--brand)"></i> حسب الموقع</div><div class="sites">' + SITES.map(s => {
-      const ss = stats(siteCtrls(s)), nr = ALL_ROOMS.filter(r => r.site === s).length;
+  if (splitBySite()) {
+    h += '<div class="sites">' + SITES.map(s => {
+      const ss = stats(siteCtrls(s)), nr = ALL_ROOMS.filter(r => r.bySite.has(s)).length;
       return '<div class="site-card" data-site="' + esc(s) + '">' + ring(ss.ready, 64, 7) + '<div><b>' + esc(shortSite(s)) + '</b><small>' + ss.up + ' / ' + ss.total + ' يعمل · ' + nr + ' غرفة' + (ss.down ? ' · <span style="color:var(--bad)">' + ss.down + ' متعطل</span>' : '') + '</small></div></div>';
-    }).join('') + '</div><div class="sec-title"><i class="fas fa-layer-group" style="color:var(--brand)"></i> حسب الخدمة</div>';
-  }
-  h += '<div class="services">' + SERVICES.map(s => {
-    const ss = stats(svcCtrls(s));
-    return '<div class="svc"><div class="svc-head">' + ring(ss.ready) + '<div><h3><i class="fas ' + svcIcon(s.name) + '"></i> ' + esc(s.name) + '</h3><p>' + ss.up + ' / ' + ss.total + ' جهاز يعمل' + (ss.down ? ' · <span style="color:var(--bad)">' + ss.down + ' متعطل</span>' : '') + '</p></div></div>' +
-      s.rooms.map(r => { const rs = stats(r.controlNos); return '<div class="room-line" data-room="' + esc(r.id) + '"><span>' + esc(r.name) + '</span><div class="bar"><i style="width:' + rs.ready + '%;background:' + readyColor(rs.ready) + '"></i></div><span class="num">' + rs.ready + '% · ' + rs.up + '/' + rs.total + '</span></div>'; }).join('') +
-      '</div>';
-  }).join('') + '</div>';
+    }).join('') + '</div>';
+    SITES.forEach(s => { h += siteHead(s) + servicesGrid(servicesOf(roomsAt(s)), s); });
+  } else h += servicesGrid(SERVICES, SITE);
   $('view').innerHTML = h;
   bindChips();
   document.querySelectorAll('.site-card').forEach(c => c.addEventListener('click', () => { SITE = c.dataset.site; SERVICE = ''; applySite(); stopRotate(); render(); }));
-  document.querySelectorAll('.room-line').forEach(l => l.addEventListener('click', () => { VIEW = 'rooms'; ROOM = l.dataset.room; SERVICE = ''; stopRotate(); render(); }));
+  document.querySelectorAll('.room-line').forEach(l => l.addEventListener('click', () => { VIEW = 'rooms'; ROOM = l.dataset.room; SERVICE = ''; if (l.dataset.site) { SITE = l.dataset.site; applySite(); } stopRotate(); render(); }));
 }
 
 // ===================== شاشة متابعة الأعطال =====================
@@ -429,19 +456,23 @@ function viewFaults() {
     kpi('بدون إفادة', noReply, noReply ? 'var(--red)' : 'var(--green)', '') +
     '</div>';
   h += '<div class="sec-title"><i class="fas fa-triangle-exclamation" style="color:var(--red)"></i> الأعطال المفتوحة <span class="cnt">(' + items.length + ' · الأقدم أولاً)</span></div>';
-  h += items.length ? '<div class="faults">' + items.map(i => {
-    const info = DIRECTORY.get(i.c) || {}, rooms = roomsOf(i.c);
+  const faultRow = i => {
+    const rooms = roomsOf(i.c);
     return '<div class="fault"><div class="sev" style="background:' + ageColor(i.age) + '"></div>' +
       '<div class="f-dev"><b>' + (devName(i.c, rooms[0]) ? esc(devName(i.c, rooms[0])) : '<span class="unknown">جهاز غير معروف</span>') + '</b><small class="dev-ctrl">' + esc(i.c) + '</small></div>' +
-      '<div class="f-loc">' + esc(rooms.map(r => r.name).join('، ')) + '<small>' + esc([rooms[0] && rooms[0].service, (rooms[0] && rooms[0].site) || info.site].filter(Boolean).join(' · ')) + '</small></div>' +
+      '<div class="f-loc">' + esc(rooms.map(r => r.name).join('، ')) + '<small>' + esc([rooms[0] && rooms[0].service, siteOf(i.c)].filter(Boolean).join(' · ')) + '</small></div>' +
       '<div class="f-wo">أمر ' + esc(i.o.id) + '<small>' + esc(STATUS_AR[i.o.status] || i.o.status || '') + ' · ' + esc(i.o.tech || '-') + '</small></div>' +
       '<div class="age" style="color:' + ageColor(i.age) + '">' + (i.age >= 0 ? i.age : '-') + '<small>يوم</small></div>' +
       '<div class="f-upd">' + (i.up.last ? esc(i.up.last.text) + '<small>' + esc(i.up.last.who) + (i.up.last.when ? ' · ' + esc(i.up.last.when) : '') + '</small>' : '<span class="none"><i class="fas fa-comment-slash"></i> لا توجد إفادة بعد</span>') +
       (i.up.admin ? '<span class="admin-note"><i class="fas fa-user-shield"></i> الإدارة: ' + esc(i.up.admin) + '</span>' : '') + '</div></div>';
-  }).join('') + '</div>' : '<div class="empty"><i class="fas fa-circle-check" style="color:var(--green);font-size:2rem;display:block;margin-bottom:8px"></i>لا توجد أعطال مفتوحة على الأجهزة تحت المتابعة</div>';
+  };
+  let faultsHtml;
+  if (splitBySite()) faultsHtml = SITES.map(s => { const list = items.filter(i => siteOf(i.c) === s); return list.length ? siteHead(s, '<span class="cnt">' + list.length + ' أمر مفتوح</span>') + '<div class="faults">' + list.map(faultRow).join('') + '</div>' : ''; }).join('');
+  else faultsHtml = '<div class="faults">' + items.map(faultRow).join('') + '</div>';
+  h += items.length ? faultsHtml : '<div class="empty"><i class="fas fa-circle-check" style="color:var(--green);font-size:2rem;display:block;margin-bottom:8px"></i>لا توجد أعطال مفتوحة على الأجهزة تحت المتابعة</div>';
   if (fixed.length) {
     h += '<div class="sec-title"><i class="fas fa-screwdriver-wrench" style="color:var(--green)"></i> أُصلحت خلال آخر 7 أيام <span class="cnt">(' + fixed.length + ')</span></div><div class="fixed">' +
-      fixed.slice(0, 24).map(f => '<div>' + esc(devName(f.c, roomsOf(f.c)[0]) || f.c) + '<small>أمر ' + esc(f.r.id) + ' · وُقّع ' + esc(f.s.toLocaleDateString('en-GB')) + ' · ' + esc(roomsOf(f.c).map(r => r.name).join('، ')) + '</small></div>').join('') + '</div>';
+      fixed.slice(0, 24).map(f => '<div>' + esc(devName(f.c, roomsOf(f.c)[0]) || f.c) + '<small>أمر ' + esc(f.r.id) + ' · وُقّع ' + esc(f.s.toLocaleDateString('en-GB')) + ' · ' + esc(roomsOf(f.c).map(r => r.name).join('، ')) + (SITE ? '' : ' · ' + esc(shortSite(siteOf(f.c)))) + '</small></div>').join('') + '</div>';
   }
   $('view').innerHTML = h;
   bindChips();
@@ -461,7 +492,7 @@ function deviceCard(ctrl, room) {
       (u.admin ? '<span class="admin-note" style="font-size:.78rem"><i class="fas fa-user-shield"></i> الإدارة: ' + esc(u.admin) + '</span>' : '') + '</div>';
   });
   return '<div class="dev ' + (st === 'ok' ? '' : st) + '"><div class="dev-head"><div><div class="dev-name">' + (name ? esc(name) : '<span class="unknown">جهاز غير معروف في البيانات</span>') + '</div>' +
-    '<div class="dev-sub">' + (custom && orig ? esc(orig) + '<br>' : '') + '<span class="dev-ctrl">' + esc(ctrl) + '</span>' + (info.site ? ' · ' + esc(info.site) : '') + '</div></div>' + pill + '</div>' +
+    '<div class="dev-sub">' + (custom && orig ? esc(orig) + '<br>' : '') + '<span class="dev-ctrl">' + esc(ctrl) + '</span>' + (SITE ? '' : ' · ' + esc(siteOf(ctrl))) + '</div></div>' + pill + '</div>' +
     '<div class="dev-stats"><span>أعطال 90 يوم: <b>' + ind.n90 + '</b></span>' + (ind.mttr ? '<span>متوسط الإصلاح: <b>' + ind.mttr + '</b> يوم</span>' : '') + '</div>' + wo + '</div>';
 }
 function viewRooms() {
@@ -471,9 +502,11 @@ function viewRooms() {
   let h = siteChips() + svcChips() + '<div class="chips">' + list.map(r => { const s = stats(r.controlNos); return '<button class="chip' + (r.id === ROOM ? ' active' : '') + '" data-room="' + esc(r.id) + '"><i class="fas ' + esc(r.icon || 'fa-door-open') + '"></i> ' + esc(r.name) + '<span class="n' + (s.down ? ' bad' : '') + '">' + (s.down ? s.down + ' متعطل' : 'يعمل') + '</span></button>'; }).join('') + '</div>';
   if (room) {
     const s = stats(room.controlNos), rank = c => ({ down: 0, wait: 1, ok: 2 })[state(c)];
-    h += '<div class="room-hero"><div><h2><i class="fas ' + esc(room.icon || 'fa-door-open') + '"></i> ' + esc(room.name) + '</h2><p><i class="fas ' + svcIcon(room.service) + '"></i> ' + esc(room.service) + ' · <i class="fas fa-hospital"></i> ' + esc(room.site) + ' · ' + s.total + ' جهاز</p></div>' +
+    h += '<div class="room-hero"><div><h2><i class="fas ' + esc(room.icon || 'fa-door-open') + '"></i> ' + esc(room.name) + '</h2><p><i class="fas ' + svcIcon(room.service) + '"></i> ' + esc(room.service) + ' · <i class="fas fa-hospital"></i> ' + esc(SITE || room.sites.map(shortSite).join('، ')) + ' · ' + s.total + ' جهاز</p></div>' +
       '<div class="hero-nums"><div><b style="color:var(--green)">' + s.up + '</b><span>تعمل</span></div><div><b style="color:' + (s.down ? 'var(--red)' : 'var(--muted)') + '">' + s.down + '</b><span>متعطلة</span></div>' + ring(s.ready, 78, 8) + '</div></div>' +
-      '<div class="grid">' + room.controlNos.slice().sort((a, b) => rank(a) - rank(b)).map(c => deviceCard(c, room)).join('') + '</div>';
+      (splitBySite() && room.sites.length > 1
+        ? room.sites.map(st => siteHead(st) + '<div class="grid">' + room.bySite.get(st).slice().sort((a, b) => rank(a) - rank(b)).map(c => deviceCard(c, room)).join('') + '</div>').join('')
+        : '<div class="grid">' + room.controlNos.slice().sort((a, b) => rank(a) - rank(b)).map(c => deviceCard(c, room)).join('') + '</div>');
   }
   $('view').innerHTML = h;
   bindChips();
