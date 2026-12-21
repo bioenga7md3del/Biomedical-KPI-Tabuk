@@ -33,10 +33,10 @@ body.locked #loginModal { display: grid; grid-template-columns: minmax(380px, 52
 /* --- نص الفورم --- */
 .auth-side { display: flex; flex-direction: column; justify-content: center; padding: 40px 56px; background: #fff; position: relative; z-index: 2; }
 .login-card { width: 100%; max-width: 380px; margin: 0 auto; }
-.auth-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 34px; }
-.auth-logo img { width: 54px; height: 54px; object-fit: contain; border-radius: 12px; border: 1px solid var(--line); padding: 4px; background: #fff; }
-.auth-logo b { display: block; font-size: .98rem; color: var(--ink); font-weight: 800; }
-.auth-logo span { font-size: .78rem; color: var(--muted); font-weight: 700; }
+.auth-logo { margin-bottom: 30px; }
+.auth-logo img { display: block; width: 100%; max-width: 300px; height: auto; margin-inline-start: -6px; }
+.auth-logo span { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-2); width: 100%; font-size: .82rem; color: var(--muted); font-weight: 800; }
+.auth-logo span i { color: var(--brand-600); }
 .login-card h2 { margin: 0 0 6px; font-size: 1.75rem; font-weight: 800; color: var(--ink); letter-spacing: -.3px; }
 .login-card h2 em { font-style: normal; background: linear-gradient(90deg, #1d4ed8, #0891b2); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .login-card > p { margin: 0 0 28px; color: var(--muted); font-size: .92rem; font-weight: 600; line-height: 1.7; }
@@ -113,7 +113,7 @@ body.locked #loginModal { display: grid; grid-template-columns: minmax(380px, 52
   .auth-hero { order: -1; padding: 22px 20px 26px; min-height: 0; }
   .hero-art, .hero-pulse, .hero-feats { display: none; }
   .hero-txt { margin-top: 18px; } .hero-txt h1 { font-size: 1.35rem; } .hero-txt p { margin: 0; font-size: .86rem; }
-  .auth-side { padding: 28px 22px 34px; } .auth-logo { margin-bottom: 24px; } .login-card h2 { font-size: 1.45rem; }
+  .auth-side { padding: 28px 22px 34px; } .auth-logo { margin-bottom: 22px; } .auth-logo img { max-width: 240px; } .login-card h2 { font-size: 1.45rem; }
 }
 </style>
 </head>
@@ -145,8 +145,8 @@ body.locked #loginModal { display: grid; grid-template-columns: minmax(380px, 52
     <div class="login-card">
       <span class="close-btn" onclick="closeLoginModal()"><i class="fas fa-xmark"></i></span>
       <div class="auth-logo">
-        <img src="TabukCluster.jpeg" alt="شعار تجمع تبوك الصحي" onerror="this.style.display='none'">
-        <div><b>تجمع تبوك الصحي</b><span>الإدارة الهندسية · الأجهزة الطبية</span></div>
+        <img src="TabukCluster.jpeg" alt="تجمع تبوك الصحي - Tabuk Health Cluster" onerror="this.style.display='none'">
+        <span><i class="fas fa-stethoscope"></i> الإدارة الهندسية · قسم الأجهزة الطبية</span>
       </div>
       <h2>مرحباً بك في <em>منصة المؤشرات</em></h2>
       <p>سجّل الدخول ببريدك المعتمد للوصول إلى لوحات الصيانة الطبية حسب صلاحيتك.</p>
@@ -159,7 +159,7 @@ body.locked #loginModal { display: grid; grid-template-columns: minmax(380px, 52
       <p id="loginError"></p>
       <p id="loginInfo"></p>
       <a href="request_access.html" class="req-box"><span class="ri"><i class="fas fa-user-plus"></i></span><span>ليس لديك حساب؟<small>اطلب حساب متابعة للأوامر المعلقة</small></span><i class="fas fa-arrow-left"></i></a>
-      <div class="auth-foot"><span><i class="fas fa-shield-halved"></i> دخول آمن للحسابات المعتمدة فقط</span><span>قسم الأجهزة الطبية</span></div>
+      <div class="auth-foot"><span><i class="fas fa-shield-halved"></i> دخول آمن للحسابات المعتمدة فقط</span><span>© تجمع تبوك الصحي</span></div>
     </div>
   </div>
 
