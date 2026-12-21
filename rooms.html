@@ -603,6 +603,7 @@ function roomsMulti() {
 // ===================== اختيار المستشفيات =====================
 function pickLabel() {
   if (ALL_SITES.length === 1) return ALL_SITES[0];
+  if (SCOPE && !ALL_SITES.length) return [...SCOPE].join('، ');
   if (!SEL.length) return 'كل المواقع' + (ALL_SITES.length > 1 ? ' (' + ALL_SITES.length + ')' : '');
   if (SEL.length === 1) return SEL[0];
   return effSites().map(shortSite).join(' · ');
@@ -669,7 +670,7 @@ function render() {
   $('faultDot').style.display = down ? '' : 'none';
   $('faultDot').textContent = down;
   if (!RAW_ROOMS.length) {
-    $('view').innerHTML = '<div class="empty"><i class="fas fa-door-closed" style="font-size:2.4rem;display:block;margin-bottom:10px"></i>لا توجد غرف متابعة بعد.' +
+    $('view').innerHTML = '<div class="empty"><i class="fas fa-door-closed" style="font-size:2.4rem;display:block;margin-bottom:10px"></i>' + (SCOPE ? 'لا توجد غرف متابعة بها أجهزة تخص موقعك (' + esc([...SCOPE].join('، ')) + ').' : 'لا توجد غرف متابعة بعد.') +
       (profile.role === 'admin' ? '<br><a class="tbtn" href="admin_rooms.html"><i class="fas fa-plus"></i> أنشئ أول غرفة</a>' : '') + '</div>';
     return;
   }
