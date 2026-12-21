@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>html { visibility: hidden; }</style>
 <title>تقرير الصيانة الطبية - تجمع تبوك</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -258,5 +259,9 @@ options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins
 }
 </script>
 
+<script type="module">
+import { requireRole, ALL_ROLES } from "./firebase-init.js";
+await requireRole(ALL_ROLES);
+</script>
 </body>
 </html>

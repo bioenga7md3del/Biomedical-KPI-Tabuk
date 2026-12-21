@@ -56,6 +56,17 @@ export async function getProfile(user) {
   return null;
 }
 
+// كل الحسابات المسموح لها تشوف لوحات المؤشرات
+export const ALL_ROLES = ["admin", "viewer", "manager"];
+
+// المواقع المسموحة للحساب: null = كل المواقع، أو Set بالمواقع
+export function siteScope(profile) {
+  if (!profile || profile.role === "admin") return null;
+  if (profile.role === "manager") return new Set(profile.site ? [profile.site] : []);
+  if (profile.sites === "ALL") return null;
+  return new Set(Array.isArray(profile.sites) ? profile.sites : []);
+}
+
 // حارس الصفحات: يسمح فقط بالأدوار المحددة وإلا يحوّل لصفحة الدخول
 export async function requireRole(roles) {
   const user = await currentUser();

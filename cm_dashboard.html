@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<style>html { visibility: hidden; }</style>
 <title>مؤشرات الصيانة التصحيحية (CM)</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -152,12 +153,15 @@
 </main>
 
 <script type="module">
+import { requireRole, siteScope, ALL_ROLES } from "./firebase-init.js";
 import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
 import { loadServices, fillServiceSelect, inService } from "./services.js";
 import { normCm, markRepeats, cmSummary, unitStats, typeStats, groupBy, monthKey, monthName, monthShort, MONTHS_AR,
   SLA, SLA_TARGET, REPEAT_WINDOW, DAY, fmtInt, fmt1, fmtPct, esc, tone, cell, riskTag, sortTable, shortSite,
   chartDefaults, COLORS } from "./kpi.js";
 
+const { profile: PROFILE } = await requireRole(ALL_ROLES);
+const SCOPE = siteScope(PROFILE);   // المُشاهد/المدير يرى مواقعه فقط
 const $ = id => document.getElementById(id);
 let ALL = [], SVC = new Map();
 const F = { site: '', service: '', period: '', risk: '' };
@@ -173,7 +177,7 @@ async function init() {
   try {
     const [loaded, svc] = await Promise.all([loadMaintenanceRows('cm'), loadServices()]);
     SVC = svc;
-    ALL = markRepeats(loaded.rows.map(normCm));
+    ALL = markRepeats(loaded.rows.filter(r => !SCOPE || SCOPE.has(r.site)).map(normCm));
     if (!ALL.length) { setBadge('err', 'fa-circle-xmark', 'لا توجد بيانات'); $('loading').innerHTML = '<div>لا توجد بيانات</div>'; return; }
     const sync = loaded.meta && fmtSync(loaded.meta.updatedAt); if (sync) $('syncLabel').textContent = sync;
     if (loaded.stale) setBadge('err', 'fa-triangle-exclamation', 'نسخة محفوظة (' + fmtInt(ALL.length) + ')');

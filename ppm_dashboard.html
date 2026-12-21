@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<style>html { visibility: hidden; }</style>
 <title>مؤشرات الصيانة الوقائية (PPM)</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -155,11 +156,14 @@
 </main>
 
 <script type="module">
+import { requireRole, siteScope, ALL_ROLES } from "./firebase-init.js";
 import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
 import { loadServices, fillServiceSelect, inService } from "./services.js";
 import { normPpm, ppmSummary, groupBy, monthKey, monthName, monthShort, median, PPM_TARGET, DAY,
   fmtInt, fmt1, fmtPct, esc, tone, cell, sortTable, shortSite, chartDefaults, COLORS } from "./kpi.js";
 
+const { profile: PROFILE } = await requireRole(ALL_ROLES);
+const SCOPE = siteScope(PROFILE);   // المُشاهد/المدير يرى مواقعه فقط
 const $ = id => document.getElementById(id);
 const NOW = new Date();
 const ONTIME_TARGET = 80;
@@ -175,7 +179,7 @@ async function init() {
   try {
     const [loaded, svc] = await Promise.all([loadMaintenanceRows('ppm'), loadServices()]);
     SVC = svc;
-    ALL = loaded.rows.map(o => normPpm(o, NOW));
+    ALL = loaded.rows.filter(r => !SCOPE || SCOPE.has(r.site)).map(o => normPpm(o, NOW));
     ALL.forEach(r => { r._s = [r.id, r.controlNo, r.device, r.tech, r.site, r.dept].join(' ').toLowerCase(); r.dueT = r.due ? +r.due : 0; r.siteDept = r.dept === '-' ? '-' : r.dept + ' · ' + shortSite(r.site); });
     if (!ALL.length) { setBadge('err', 'fa-circle-xmark', 'لا توجد بيانات'); $('loading').innerHTML = '<div>لا توجد بيانات</div>'; return; }
     const sync = loaded.meta && fmtSync(loaded.meta.updatedAt); if (sync) $('syncLabel').textContent = sync;
