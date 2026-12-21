@@ -201,3 +201,9 @@ table.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size
   .tbl-wrap { max-height: none; overflow: visible; }
   .tbl th { position: static; }
 }
+
+/* شريط "عرض موقعك فقط" لحسابات المواقع */
+.scope-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 14px; background: var(--brand-50); color: var(--brand); border-bottom: 1px solid var(--line); font-size: .84rem; font-weight: 700; text-align: center; }
+.scope-bar b { font-weight: 800; }
+body.tv .scope-bar, body.locked .scope-bar { display: none; }
+@media print { .scope-bar { display: none; } }

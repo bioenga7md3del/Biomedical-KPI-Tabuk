@@ -67,6 +67,27 @@ export function siteScope(profile) {
   return new Set(Array.isArray(profile.sites) ? profile.sites : []);
 }
 
+// شريط أعلى الصفحة يوضح لحساب الموقع إنه بيشوف موقعه بس
+export function showScopeBar(profile) {
+  const scope = siteScope(profile);
+  if (!scope || document.querySelector('.scope-bar')) return;
+  const bar = document.createElement('div');
+  bar.className = 'scope-bar';
+  bar.innerHTML = '<i class="fas fa-hospital"></i> <span>عرض: <b></b></span>';
+  bar.querySelector('b').textContent = scope.size ? [...scope].join('، ') + ' فقط' : 'لا توجد مواقع مخصصة لحسابك، تواصل مع الإدارة';
+  const top = document.querySelector('.topbar');
+  if (top) top.after(bar); else document.body.prepend(bar);
+}
+
+// لو الحساب على موقع واحد: قائمة الموقع تعرض اسمه ثابت من غير اختيار
+export function lockSiteSelect(sel, profile) {
+  const scope = siteScope(profile);
+  if (!sel || !scope || scope.size !== 1) return;
+  sel.options[0].textContent = [...scope][0];
+  sel.value = sel.options[0].value;
+  sel.disabled = true;
+}
+
 // حارس الصفحات: يسمح فقط بالأدوار المحددة وإلا يحوّل لصفحة الدخول
 export async function requireRole(roles) {
   const user = await currentUser();

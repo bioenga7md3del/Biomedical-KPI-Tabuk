@@ -156,7 +156,7 @@
 </main>
 
 <script type="module">
-import { requireRole, siteScope, ALL_ROLES } from "./firebase-init.js";
+import { requireRole, siteScope, showScopeBar, lockSiteSelect, ALL_ROLES } from "./firebase-init.js";
 import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
 import { loadServices, fillServiceSelect, inService } from "./services.js";
 import { normPpm, ppmSummary, groupBy, monthKey, monthName, monthShort, median, PPM_TARGET, DAY,
@@ -164,6 +164,7 @@ import { normPpm, ppmSummary, groupBy, monthKey, monthName, monthShort, median, 
 
 const { profile: PROFILE } = await requireRole(ALL_ROLES);
 const SCOPE = siteScope(PROFILE);   // المُشاهد/المدير يرى مواقعه فقط
+showScopeBar(PROFILE);
 const $ = id => document.getElementById(id);
 const NOW = new Date();
 const ONTIME_TARGET = 80;
@@ -204,6 +205,7 @@ function setupFilters() {
   $('fMonth').innerHTML = months.map(k => '<option value="' + k + '">' + monthName(k) + '</option>').join('');
   $('fMonth').value = months.includes(monthKey(NOW)) ? monthKey(NOW) : months[0];
   $('fSite').innerHTML = opts(uniq(ALL, 'site'), 'كل المواقع');
+  lockSiteSelect($('fSite'), PROFILE);
   fillDependent();
   $('fSite').onchange = () => { fillDependent(); update(); };
   fillServiceSelect($('fSvc'), SVC);

@@ -396,13 +396,14 @@ document.getElementById('loginEmail').addEventListener('keypress', e => { if (e.
 <!-- ============ المؤشرات ============ -->
 <script type="module">
 import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
-import { siteScope } from "./firebase-init.js";
+import { siteScope, showScopeBar } from "./firebase-init.js";
 import { normCm, normPpm, markRepeats, cmSummary, ppmSummary, ppmInScope, groupBy, monthKey, monthShort,
   PPM_TARGET, SLA, SLA_TARGET, REPEAT_WINDOW, fmtInt, fmt1, fmtPct, esc, tone, cell, sortTable, shortSite,
   chartDefaults, COLORS } from "./kpi.js";
 
 const PROFILE = await window.AUTH_READY;   // مفيش تحميل بيانات قبل تسجيل الدخول
 const SCOPE = siteScope(PROFILE);          // المُشاهد/المدير يرى مواقعه فقط
+showScopeBar(PROFILE);
 const $ = id => document.getElementById(id);
 const badge = $('statusBadge');
 

@@ -125,14 +125,15 @@
 </main>
 
 <script type="module">
-import { requireRole } from "./firebase-init.js";
+import { requireRole, siteScope, showScopeBar, lockSiteSelect, ALL_ROLES } from "./firebase-init.js";
 import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
 import { loadServices, fillServiceSelect, inService } from "./services.js";
 import { normCm, markRepeats, cmSummary, groupBy, pct, fmtInt, fmt1, fmtPct, esc, shortSite, tone, cell, riskTag, sortTable, chartDefaults, COLORS, SLA_TARGET, DAY } from "./kpi.js";
 
-const { profile: PROFILE } = await requireRole(['admin', 'viewer']);
+const { profile: PROFILE } = await requireRole(ALL_ROLES);
 // المُشاهد بصلاحية مواقع محددة يرى مواقعه فقط
-const ALLOWED = (PROFILE.role === 'viewer' && PROFILE.sites !== 'ALL') ? new Set(Array.isArray(PROFILE.sites) ? PROFILE.sites : []) : null;
+const ALLOWED = siteScope(PROFILE);
+showScopeBar(PROFILE);
 
 const $ = id => document.getElementById(id);
 const charts = {};
@@ -169,6 +170,7 @@ try {
     setBadge(loaded.stale ? 'err' : 'ok', loaded.stale ? 'fa-triangle-exclamation' : 'fa-circle-check', loaded.stale ? 'نسخة محفوظة' : 'البيانات محدّثة');
     const sites = [...new Set(ALL.map(r => r.site))].sort((a, b) => a.localeCompare(b, 'ar'));
     $('fSite').innerHTML += sites.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+    lockSiteSelect($('fSite'), PROFILE);
     fillServiceSelect($('fSvc'), SVC);
     setRange(quickRange('lastweek'));
     chartDefaults();

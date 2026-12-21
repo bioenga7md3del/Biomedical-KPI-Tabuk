@@ -153,7 +153,7 @@
 </main>
 
 <script type="module">
-import { requireRole, siteScope, ALL_ROLES } from "./firebase-init.js";
+import { requireRole, siteScope, showScopeBar, lockSiteSelect, ALL_ROLES } from "./firebase-init.js";
 import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
 import { loadServices, fillServiceSelect, inService } from "./services.js";
 import { normCm, markRepeats, cmSummary, unitStats, typeStats, groupBy, monthKey, monthName, monthShort, MONTHS_AR,
@@ -162,6 +162,7 @@ import { normCm, markRepeats, cmSummary, unitStats, typeStats, groupBy, monthKey
 
 const { profile: PROFILE } = await requireRole(ALL_ROLES);
 const SCOPE = siteScope(PROFILE);   // المُشاهد/المدير يرى مواقعه فقط
+showScopeBar(PROFILE);
 const $ = id => document.getElementById(id);
 let ALL = [], SVC = new Map();
 const F = { site: '', service: '', period: '', risk: '' };
@@ -196,6 +197,7 @@ function setBadge(kind, icon, text) { const b = $('statusBadge'); b.className = 
 function setupFilters() {
   const sites = [...new Set(ALL.map(r => r.site))].sort((a, b) => a.localeCompare(b, 'ar'));
   $('fSite').innerHTML = '<option value="">كل المواقع</option>' + sites.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+  lockSiteSelect($('fSite'), PROFILE);
   const months = [...new Set(ALL.filter(r => r.dFail).map(r => monthKey(r.dFail)))].sort().reverse();
   $('fPeriod').innerHTML = '<option value="">كل الفترة</option><option value="last90">آخر 90 يوم</option>' + months.map(k => '<option value="' + k + '">' + monthName(k) + '</option>').join('');
   $('fSite').onchange = e => { F.site = e.target.value; update(); };

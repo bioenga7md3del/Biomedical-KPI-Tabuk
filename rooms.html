@@ -83,6 +83,8 @@ body.tv .site-pick.svc-none { display: none; }
 .pick-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-50); color: var(--brand); border: 1px solid transparent; border-radius: 10px; padding: 6px 12px; font: inherit; font-weight: 800; font-size: .95rem; cursor: pointer; max-width: min(620px, 92vw); }
 .pick-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-btn:hover { border-color: var(--brand-600); }
+.pick-btn.fixed { cursor: default; border-color: transparent; }
+.pick-btn.fixed .fa-chevron-down { display: none; }
 body.tv .pick-btn { pointer-events: none; background: transparent; padding: 0; font-size: 1.15rem; }
 .pick-panel { position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 50; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 8px; min-width: 310px; max-height: 70vh; overflow: auto; }
 .pick-panel label { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 8px; font-weight: 700; font-size: .9rem; cursor: pointer; }
@@ -272,11 +274,13 @@ body.tv .rl-room.on { background: #1d4ed8; }
 <main class="wrap" id="view"></main>
 
 <script type="module">
-import { requireRole, logout, db, esc } from "./firebase-init.js";
+import { requireRole, logout, db, esc, siteScope, showScopeBar, ALL_ROLES } from "./firebase-init.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { loadMaintenanceRows } from "./data-loader.js";
 
-const { profile } = await requireRole(['admin', 'viewer']);
+const { profile } = await requireRole(ALL_ROLES);
+const SCOPE = siteScope(profile);   // حساب الموقع يشوف أجهزة موقعه بس
+showScopeBar(profile);
 const $ = id => document.getElementById(id);
 $('btnLogout').addEventListener('click', logout);
 if (profile.role === 'admin') $('lnkManage').style.display = '';
@@ -386,7 +390,13 @@ function applySites() {
       if (!r.bySite.has(k)) r.bySite.set(k, []);
       r.bySite.get(k).push(c);
     });
+    // حساب الموقع: نشيل أجهزة المواقع التانية من الغرفة
+    if (SCOPE) {
+      [...r.bySite.keys()].forEach(k => { if (!SCOPE.has(k)) r.bySite.delete(k); });
+      r.controlNos = [...r.bySite.values()].flat();
+    }
   });
+  if (SCOPE) RAW_ROOMS = RAW_ROOMS.filter(r => r.bySite.size);
   ALL_SITES = sortSites([...new Set(RAW_ROOMS.flatMap(r => [...r.bySite.keys()]))]);
   SEL = SEL.filter(s => ALL_SITES.includes(s));
   if (SEL.length === ALL_SITES.length) SEL = [];
@@ -592,6 +602,7 @@ function roomsMulti() {
 
 // ===================== اختيار المستشفيات =====================
 function pickLabel() {
+  if (ALL_SITES.length === 1) return ALL_SITES[0];
   if (!SEL.length) return 'كل المواقع' + (ALL_SITES.length > 1 ? ' (' + ALL_SITES.length + ')' : '');
   if (SEL.length === 1) return SEL[0];
   return effSites().map(shortSite).join(' · ');
@@ -604,7 +615,7 @@ function openPick() {
   $('pickPanel').hidden = false;
 }
 $('pickAll').addEventListener('change', () => { if ($('pickAll').checked) $('pickList').querySelectorAll('input').forEach(i => { i.checked = false; }); });
-$('pickBtn').addEventListener('click', e => { e.stopPropagation(); $('svcPanel').hidden = true; if ($('pickPanel').hidden) openPick(); else $('pickPanel').hidden = true; });
+$('pickBtn').addEventListener('click', e => { e.stopPropagation(); if (SCOPE && ALL_SITES.length <= 1) return; $('svcPanel').hidden = true; if ($('pickPanel').hidden) openPick(); else $('pickPanel').hidden = true; });
 $('pickCancel').addEventListener('click', () => { $('pickPanel').hidden = true; });
 $('pickApply').addEventListener('click', () => {
   SEL = [...$('pickList').querySelectorAll('input:checked')].map(i => i.value);
@@ -649,6 +660,7 @@ function bindView() {
 function render() {
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === VIEW));
   $('pickLabel').textContent = pickLabel();
+  $('pickBtn').classList.toggle('fixed', !!SCOPE && ALL_SITES.length <= 1);
   $('pickBtn').title = effSites().join('، ');
   $('svcLabel').textContent = svcLabel();
   $('svcPick').classList.toggle('svc-none', !SVC.length);

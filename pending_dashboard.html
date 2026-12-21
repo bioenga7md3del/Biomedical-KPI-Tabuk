@@ -333,27 +333,18 @@ th { background: #eee !important; position: static; }
 </div>
 
 <script type="module">
-import { requireRole, logout, db, esc } from "./firebase-init.js";
+import { requireRole, logout, db, esc, siteScope, showScopeBar, lockSiteSelect, ALL_ROLES } from "./firebase-init.js";
 import { loadServices, fillServiceSelect, inService } from "./services.js";
 import { collection, getDocs, query, where, doc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-// الدخول: الأدمن (يشوف كل المواقع)، أو حساب "مُشاهد" موافَق عليه (يشوف بس المواقع المحددة له)
-const { profile: PROFILE } = await requireRole(['admin', 'viewer']);
+// الدخول: الأدمن (يشوف كل المواقع)، أو حساب موقع (مدير موقع / مُشاهد) يشوف مواقعه بس، للقراءة فقط
+const { profile: PROFILE } = await requireRole(ALL_ROLES);
 let SVC = new Map();
 const svcReady = loadServices().then(m => { SVC = m; });
 
 // المواقع المسموح للمستخدم يشوفها: null = بدون تصفية (الأدمن أو مُشاهد بصلاحية "كل المواقع")
-const ALLOWED_SITES = (PROFILE.role === 'viewer' && PROFILE.sites !== 'ALL')
-  ? new Set(Array.isArray(PROFILE.sites) ? PROFILE.sites : [])
-  : null;
-
-if (PROFILE.role === 'viewer') {
-  const note = document.getElementById('scopeNote');
-  note.textContent = ALLOWED_SITES
-    ? '👁 عرض محدود بمواقعك: ' + [...ALLOWED_SITES].join('، ')
-    : '👁 عرض محدود (حساب مُشاهد) - كل المواقع';
-  note.style.display = '';
-}
+const ALLOWED_SITES = siteScope(PROFILE);
+showScopeBar(PROFILE);
 
 document.getElementById('btnLogout').addEventListener('click', logout);
 
@@ -472,7 +463,7 @@ snap.forEach(d => {
 const r = d.data();
 r._docId = d.id;
 if (ALLOWED_SITES && !ALLOWED_SITES.has(r.site)) return;
-if (PROFILE.role === 'viewer' && r.hiddenFromViewer === true) return;
+if (PROFILE.role !== 'admin' && r.hiddenFromViewer === true) return;
 if (r.status && r.status !== 'Active' && r.status !== 'Assigned') return;
 r.agingDays = calculateDays(r.failDate || r.startDate || r.createdAt);
 if (r.agingDays < 2) return;
@@ -491,6 +482,7 @@ r._search = [r.id, r.controlNo, r.device, r.tech, r.site, r.dept, r.manufacturer
 MASTER.push(r);
 });
 fillSelect('fSite', uniq('site'));
+lockSiteSelect($('fSite'), PROFILE);
 await svcReady; fillServiceSelect($('fSvc'), SVC, 'All');
 fillSelect('fDept', uniq('dept'));
 fillSelect('fTech', uniq('tech'));
