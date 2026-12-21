@@ -333,7 +333,7 @@ th { background: #eee !important; position: static; }
 </div>
 
 <script type="module">
-import { requireRole, logout, db, esc, siteScope, showScopeBar, lockSiteSelect, ALL_ROLES } from "./firebase-init.js";
+import { requireRole, logout, db, esc, siteScope, showScopeBar, lockSiteSelect, getOpenOrders, ALL_ROLES } from "./firebase-init.js";
 import { loadServices, fillServiceSelect, inService } from "./services.js";
 import { collection, getDocs, query, where, doc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
@@ -457,9 +457,9 @@ async function loadData() {
 const status = $('statusBadge');
 status.className = 'pill pill-load'; status.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جاري التحميل';
 try {
-const snap = await getDocs(query(collection(db, "pending_orders"), where("isCompleted", "==", false)));
+const docs = await getOpenOrders(PROFILE);
 MASTER = [];
-snap.forEach(d => {
+docs.forEach(d => {
 const r = d.data();
 r._docId = d.id;
 if (ALLOWED_SITES && !ALLOWED_SITES.has(r.site)) return;

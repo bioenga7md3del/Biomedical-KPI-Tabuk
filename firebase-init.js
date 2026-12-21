@@ -2,7 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { initializeFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { initializeFirestore, doc, getDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyCG3bBrP1SWia50pnH1VS9behJ80M4BA6U",
@@ -65,6 +65,16 @@ export function siteScope(profile) {
   if (profile.role === "manager") return new Set(profile.site ? [profile.site] : []);
   if (profile.sites === "ALL") return null;
   return new Set(Array.isArray(profile.sites) ? profile.sites : []);
+}
+
+// أوامر العمل المفتوحة: حساب الموقع يطلبها موقع موقع (زي بوابة المدير)، لأن قواعد الأمان
+// بترفض طلب حساب الموقع لكل الأوامر مرة واحدة. بترجع قائمة مستندات فيها id و data()
+export async function getOpenOrders(profile) {
+  const scope = siteScope(profile);
+  const col = collection(db, "pending_orders");
+  if (!scope) return (await getDocs(query(col, where("isCompleted", "==", false)))).docs;
+  const snaps = await Promise.all([...scope].map(s => getDocs(query(col, where("site", "==", s), where("isCompleted", "==", false)))));
+  return snaps.flatMap(x => x.docs);
 }
 
 // شريط أعلى الصفحة يوضح لحساب الموقع إنه بيشوف موقعه بس

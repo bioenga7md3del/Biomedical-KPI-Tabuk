@@ -274,7 +274,7 @@ body.tv .rl-room.on { background: #1d4ed8; }
 <main class="wrap" id="view"></main>
 
 <script type="module">
-import { requireRole, logout, db, esc, siteScope, showScopeBar, ALL_ROLES } from "./firebase-init.js";
+import { requireRole, logout, db, esc, siteScope, showScopeBar, getOpenOrders, ALL_ROLES } from "./firebase-init.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { loadMaintenanceRows } from "./data-loader.js";
 
@@ -364,9 +364,9 @@ async function loadDirectory() {
 }
 
 async function loadOpen() {
-  const snap = await getDocs(query(collection(db, 'pending_orders'), where('isCompleted', '==', false)));
+  const docs = await getOpenOrders(profile);
   const m = new Map();
-  snap.forEach(d => {
+  docs.forEach(d => {
     const o = d.data(), k = norm(o.controlNo);
     if (!k) return;
     if (!m.has(k)) m.set(k, []);
