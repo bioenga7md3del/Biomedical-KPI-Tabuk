@@ -69,6 +69,14 @@ export function siteScope(profile) {
 
 // شريط أعلى الصفحة يوضح لحساب الموقع إنه بيشوف موقعه بس
 export function showScopeBar(profile) {
+  // مدير الموقع: رابط "موقعي" في القائمة العلوية للرجوع لبوابته
+  const nav = document.querySelector('.topbar .nav');
+  if (profile && profile.role === 'manager' && nav && !nav.querySelector('a[href="manager.html"]')) {
+    const a = document.createElement('a');
+    a.href = 'manager.html';
+    a.innerHTML = '<i class="fas fa-hospital-user"></i> موقعي';
+    nav.prepend(a);
+  }
   const scope = siteScope(profile);
   if (!scope || document.querySelector('.scope-bar')) return;
   const bar = document.createElement('div');

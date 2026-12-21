@@ -10,14 +10,18 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="theme.css" rel="stylesheet">
 
 <style>
+/* ألوان الصفحة مأخوذة من نظام التصميم الموحد (theme.css) */
 :root {
---primary: #1e3a8a; --primary-2: #2563eb; --accent: #0284c7; --bg: #eef2f7; --surface: #fff; --text: #0f172a;
---muted: #64748b; --line: #e2e8f0; --green: #16a34a; --yellow: #d99e04; --red: #dc2626; --purple: #7c3aed; --orange: #ea580c;
+--primary: var(--brand); --primary-2: var(--brand-600); --accent: var(--info); --text: var(--ink);
+--green: var(--good); --yellow: #d99e04; --red: var(--bad); --purple: #7c3aed; --orange: #ea580c;
 }
 * { box-sizing: border-box; outline: none; text-decoration: none; }
-body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 60px; }
+body { font-family: var(--font); background: var(--bg); color: var(--ink); margin: 0; padding-bottom: 60px; }
+.mgr-head h1 span { color: var(--brand-600); }
+.mgr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .header { background: var(--surface); padding: .8rem 2rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 12px rgba(15,23,42,.05); gap: 12px; flex-wrap: wrap; }
 .logo-area { display: flex; align-items: center; gap: 14px; }
@@ -31,7 +35,7 @@ body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--t
 .btn-logout { background: #fee2e2; color: var(--red); border: 1px solid #fca5a5; }
 .btn-logout:hover { background: #fecaca; }
 
-#appScreen { padding: 1.5rem; max-width: 1600px; margin: 0 auto; }
+#appScreen { padding: 22px 24px 0; max-width: 1480px; margin: 0 auto; }
 
 .hero { background: linear-gradient(120deg, #0f2a6b 0%, #1e3a8a 45%, #0284c7 100%); color: #fff; border-radius: 18px; padding: 1.6rem 2rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(30,58,138,.25); margin-bottom: 1.25rem; position: relative; overflow: hidden; }
 .hero::after { content: ''; position: absolute; left: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.07); }
@@ -50,7 +54,7 @@ body { font-family: 'Tajawal', sans-serif; background: var(--bg); color: var(--t
 .kpi-val { font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
 .kpi-sub { font-size: .74rem; color: var(--muted); font-weight: 600; }
 
-.filters { background: var(--surface); border-radius: 14px; border: 1px solid var(--line); padding: 1.1rem 1.3rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
+.filters { display: block; background: var(--surface); border-radius: 14px; border: 1px solid var(--line); padding: 1.1rem 1.3rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
 .filters-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
 .filters-head h3 { margin: 0; font-size: 1rem; color: var(--primary); }
 .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
@@ -169,9 +173,9 @@ textarea { width: 100%; height: 85px; padding: 12px; border: 1px solid #cbd5e1; 
 @media (max-width: 700px) {
 .header { padding: .7rem 1rem; position: static; }
 .logo-area h1 { font-size: 1.05rem; }
-.header-actions { width: 100%; }
-.header-actions .btn-action { flex: 1; justify-content: center; padding: 9px 8px; font-size: .8rem; }
-#appScreen { padding: .8rem; }
+.mgr-actions { width: 100%; }
+.mgr-actions .btn { flex: 1; justify-content: center; padding: 9px 8px; font-size: .8rem; }
+#appScreen { padding: 14px 12px 0; }
 .hero { padding: 1.2rem; }
 .hero h2 { font-size: 1.15rem; }
 .grid-kpi { grid-template-columns: 1fr 1fr; gap: .6rem; }
@@ -240,22 +244,38 @@ html, body { background: #fff !important; -webkit-print-color-adjust: exact; pri
 </head>
 <body>
 
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html">
+      <img src="TabukCluster.jpeg" alt="شعار تجمع تبوك الصحي" onerror="this.style.display='none'"/>
+      <div class="brand-t"><b>الإدارة الهندسية - الأجهزة الطبية</b><span>تجمع تبوك الصحي</span></div>
+    </a>
+    <nav class="nav">
+      <a href="manager.html" class="on"><i class="fas fa-hospital-user"></i> موقعي</a>
+      <a href="index.html"><i class="fas fa-gauge-high"></i> لوحة القيادة</a>
+      <a href="cm_dashboard.html"><i class="fas fa-screwdriver-wrench"></i> التصحيحية</a>
+      <a href="ppm_dashboard.html"><i class="fas fa-calendar-check"></i> الوقائية</a>
+      <a href="pending_dashboard.html"><i class="fas fa-list-check"></i> المعلقة</a>
+      <a href="rooms.html"><i class="fas fa-tv"></i> الغرف</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn btn-ghost-bad" id="btnLogout" title="تسجيل الخروج"><i class="fas fa-right-from-bracket"></i> <span class="lbl">خروج</span></button>
+    </div>
+  </div>
+</header>
+
 <div id="printSheet"></div>
 <div id="appScreen">
 
-<div class="header">
-<div class="logo-area">
-<img src="TabukCluster.jpeg" alt="شعار التجمع" style="height: 58px; object-fit: contain;" onerror="this.style.display='none'">
+<div class="page-head mgr-head">
 <div>
-<h1>إدارة موقع: <span id="lblSiteName" style="color:var(--accent)"></span></h1>
+<h1>إدارة موقع: <span id="lblSiteName"></span></h1>
 <p>لوحة متابعة الأعطال وتحديث المبررات</p>
 </div>
-</div>
-<div class="header-actions">
-<button class="btn-action" id="btnAddOrder"><i class="fas fa-plus"></i> إضافة أمر عمل</button>
-<button class="btn-action" id="btnReload"><i class="fas fa-rotate"></i> تحديث</button>
-<button class="btn-action btn-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة كشف الأعطال</button>
-<button class="btn-action btn-logout" id="btnLogout"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>
+<div class="mgr-actions">
+<button class="btn" id="btnAddOrder"><i class="fas fa-plus"></i> إضافة أمر عمل</button>
+<button class="btn" id="btnReload"><i class="fas fa-rotate"></i> تحديث</button>
+<button class="btn btn-brand" onclick="window.print()"><i class="fas fa-print"></i> طباعة كشف الأعطال</button>
 </div>
 </div>
 
