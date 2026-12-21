@@ -22,27 +22,99 @@
 @media (max-width: 1100px) { .portals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .portals { grid-template-columns: minmax(0, 1fr); } }
 
-/* قبل تسجيل الدخول: الصفحة كلها مقفولة ومفيش غير فورم الدخول */
-body.locked main.page, body.locked .nav, body.locked #statusBadge, body.locked #btnLoginMain, body.locked .close-btn { display: none !important; }
-body.locked #loginModal { display: flex; position: static; min-height: calc(100vh - 70px); background: var(--surface-2); backdrop-filter: none; }
+/* ===================== شاشة الدخول =====================
+   قبل تسجيل الدخول الصفحة كلها مقفولة: نصّ للفورم ونصّ جرافيك */
+body.locked .topbar, body.locked main.page { display: none !important; }
+body.locked { background: #fff; }
+#loginModal { display: none; }
+body.locked #loginModal { display: grid; grid-template-columns: minmax(380px, 520px) 1fr; min-height: 100vh; }
+.close-btn { display: none; }
 
-/* نافذة الدخول */
-#loginModal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); align-items: center; justify-content: center; z-index: 9999; backdrop-filter: blur(4px); padding: 16px; }
-.login-card { background: var(--surface); padding: 28px; border-radius: 16px; box-shadow: var(--shadow-lg); width: 100%; max-width: 400px; position: relative; }
-.login-card h2 { margin: 0 0 4px; font-size: 1.2rem; font-weight: 800; color: var(--brand); display: flex; gap: 8px; align-items: center; }
-.login-card > p { margin: 0 0 20px; color: var(--muted); font-size: .86rem; font-weight: 600; }
-.close-btn { position: absolute; top: 14px; left: 14px; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--faint); cursor: pointer; }
-.close-btn:hover { background: var(--surface-2); color: var(--bad); }
-.form-label { display: block; margin-bottom: 6px; font-weight: 700; color: var(--ink-2); font-size: .84rem; }
-.login-input { width: 100%; padding: 11px 12px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; font-size: .95rem; background: var(--surface-2); outline: none; }
-.login-input:focus { border-color: var(--brand-600); background: #fff; box-shadow: 0 0 0 3px rgba(29,78,216,.1); }
-.btn-submit-login { width: 100%; background: var(--brand); color: #fff; border: none; padding: 12px; font-size: 1rem; font-weight: 800; border-radius: 10px; cursor: pointer; margin-top: 4px; }
-.btn-submit-login:hover { background: #1b347c; }
-.btn-submit-login:disabled { background: var(--faint); cursor: not-allowed; }
-.link-forgot { display: block; text-align: center; margin-top: 12px; color: var(--brand-600); cursor: pointer; font-weight: 700; font-size: .84rem; }
-#loginError, #loginInfo { display: none; margin: 14px 0 0; font-weight: 700; padding: 10px; border-radius: 8px; text-align: center; font-size: .86rem; }
+/* --- نص الفورم --- */
+.auth-side { display: flex; flex-direction: column; justify-content: center; padding: 40px 56px; background: #fff; position: relative; z-index: 2; }
+.login-card { width: 100%; max-width: 380px; margin: 0 auto; }
+.auth-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 34px; }
+.auth-logo img { width: 54px; height: 54px; object-fit: contain; border-radius: 12px; border: 1px solid var(--line); padding: 4px; background: #fff; }
+.auth-logo b { display: block; font-size: .98rem; color: var(--ink); font-weight: 800; }
+.auth-logo span { font-size: .78rem; color: var(--muted); font-weight: 700; }
+.login-card h2 { margin: 0 0 6px; font-size: 1.75rem; font-weight: 800; color: var(--ink); letter-spacing: -.3px; }
+.login-card h2 em { font-style: normal; background: linear-gradient(90deg, #1d4ed8, #0891b2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.login-card > p { margin: 0 0 28px; color: var(--muted); font-size: .92rem; font-weight: 600; line-height: 1.7; }
+.form-label { display: block; margin-bottom: 7px; font-weight: 800; color: var(--ink-2); font-size: .82rem; }
+.in-wrap { position: relative; margin-bottom: 16px; }
+.in-wrap > i { position: absolute; top: 50%; transform: translateY(-50%); inset-inline-start: 14px; color: var(--faint); font-size: .92rem; pointer-events: none; transition: color .2s; }
+.login-input { width: 100%; padding: 13px 42px; border: 1.5px solid var(--line); border-radius: 12px; font-size: .96rem; font-family: inherit; background: var(--surface-2); outline: none; transition: border-color .2s, box-shadow .2s, background .2s; }
+.login-input:focus { border-color: var(--brand-600); background: #fff; box-shadow: 0 0 0 4px rgba(29,78,216,.10); }
+.in-wrap:focus-within > i { color: var(--brand-600); }
+.eye { position: absolute; top: 50%; transform: translateY(-50%); inset-inline-end: 8px; width: 32px; height: 32px; border: 0; background: transparent; color: var(--faint); border-radius: 8px; cursor: pointer; }
+.eye:hover { color: var(--brand-600); background: var(--brand-50); }
+.btn-submit-login { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #0891b2 130%); color: #fff; border: none; padding: 14px; font-size: 1rem; font-weight: 800; font-family: inherit; border-radius: 12px; cursor: pointer; margin-top: 6px; box-shadow: 0 10px 24px -8px rgba(29,78,216,.55); transition: transform .15s, box-shadow .2s, filter .2s; }
+.btn-submit-login:hover { transform: translateY(-1px); box-shadow: 0 14px 28px -8px rgba(29,78,216,.6); filter: brightness(1.05); }
+.btn-submit-login:disabled { background: var(--faint); box-shadow: none; transform: none; cursor: not-allowed; }
+.link-forgot { display: block; text-align: center; margin-top: 14px; color: var(--brand-600); cursor: pointer; font-weight: 700; font-size: .86rem; text-decoration: none; }
+.link-forgot:hover { text-decoration: underline; }
+.req-box { display: flex; align-items: center; gap: 12px; margin-top: 22px; padding: 13px 14px; border: 1px dashed var(--line); border-radius: 12px; color: var(--ink-2); text-decoration: none; font-size: .84rem; font-weight: 700; transition: border-color .2s, background .2s; }
+.req-box:hover { border-color: var(--brand-600); background: var(--brand-50); }
+.req-box .ri { width: 36px; height: 36px; border-radius: 10px; background: var(--brand-50); color: var(--brand); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.req-box small { display: block; color: var(--muted); font-weight: 600; font-size: .76rem; margin-top: 2px; }
+.req-box .fa-arrow-left { margin-inline-start: auto; color: var(--faint); }
+#loginError, #loginInfo { display: none; margin: 14px 0 0; font-weight: 700; padding: 10px 12px; border-radius: 10px; text-align: center; font-size: .86rem; }
 #loginError { color: var(--bad); background: var(--bad-bg); }
 #loginInfo { color: var(--good); background: var(--good-bg); }
+.auth-foot { margin-top: 34px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--faint); font-size: .74rem; font-weight: 700; }
+.auth-foot i { color: var(--good); }
+
+/* --- نص الجرافيك --- */
+.auth-hero { position: relative; overflow: hidden; color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 44px 56px 40px;
+  background: radial-gradient(900px 600px at 70% 35%, rgba(56,189,248,.20), transparent 60%), radial-gradient(700px 500px at 10% 100%, rgba(129,140,248,.22), transparent 60%), linear-gradient(160deg, #0a1633 0%, #0f2258 45%, #1e3a8a 100%); }
+.auth-hero::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 44px 44px; mask-image: radial-gradient(ellipse at 60% 45%, #000 30%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse at 60% 45%, #000 30%, transparent 75%); }
+.auth-hero > * { position: relative; }
+.hero-tag { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); font-size: .8rem; font-weight: 700; backdrop-filter: blur(6px); }
+.hero-tag .live { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.7); animation: live 2s infinite; }
+.hero-art { position: relative; width: min(500px, 100%); aspect-ratio: 1; margin: 10px auto; }
+.hero-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.spin { transform-origin: 260px 260px; animation: spin 70s linear infinite; }
+.spin.rev { animation-duration: 48s; animation-direction: reverse; }
+.ecg { stroke-dasharray: 420; stroke-dashoffset: 420; animation: ecg 2.6s ease-in-out infinite; }
+.blink { animation: blink 1.4s ease-in-out infinite; }
+.fcard { position: absolute; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 12px; border-radius: 14px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 18px 40px -18px rgba(0,0,0,.6); animation: float 7s ease-in-out infinite; white-space: nowrap; }
+.fcard .fi { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--c); color: #fff; font-size: .95rem; box-shadow: 0 6px 16px -6px var(--c); }
+.fcard b { display: block; font-size: .84rem; font-weight: 800; }
+.fcard small { display: block; font-size: .72rem; color: rgba(255,255,255,.7); font-weight: 600; }
+.fcard .bars { display: flex; gap: 3px; align-items: flex-end; height: 18px; margin-inline-start: 6px; }
+.fcard .bars i { width: 4px; border-radius: 2px; background: #34d399; animation: bar 1.8s ease-in-out infinite; }
+.fcard .bars i:nth-child(2) { animation-delay: .2s; } .fcard .bars i:nth-child(3) { animation-delay: .4s; } .fcard .bars i:nth-child(4) { animation-delay: .6s; }
+.fc1 { top: 6%; inset-inline-start: -2%; --c: #10b981; }
+.fc2 { top: 34%; inset-inline-end: -10%; --c: #6366f1; animation-delay: -2s; }
+.fc3 { bottom: 12%; inset-inline-start: -6%; --c: #0ea5e9; animation-delay: -4s; }
+.fc4 { bottom: 2%; inset-inline-end: 4%; --c: #f59e0b; animation-delay: -5.5s; }
+.hero-txt h1 { margin: 0 0 10px; font-size: clamp(1.5rem, 2.4vw, 2.2rem); font-weight: 800; line-height: 1.35; }
+.hero-txt h1 span { background: linear-gradient(90deg, #7dd3fc, #a5b4fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero-txt p { margin: 0 0 18px; max-width: 560px; color: rgba(255,255,255,.74); font-size: .95rem; font-weight: 500; line-height: 1.8; }
+.hero-feats { display: flex; flex-wrap: wrap; gap: 8px; }
+.hero-feats span { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.9); }
+.hero-feats i { color: #7dd3fc; }
+.hero-pulse { position: absolute; inset-inline: 0; bottom: 0; height: 70px; opacity: .35; pointer-events: none; }
+.hero-pulse path { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: ecg 5s linear infinite; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes ecg { 0% { stroke-dashoffset: 420; } 60%, 100% { stroke-dashoffset: 0; } }
+.hero-pulse path { animation-name: ecgLong; }
+@keyframes ecgLong { from { stroke-dashoffset: 1400; } to { stroke-dashoffset: 0; } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes bar { 0%, 100% { height: 30%; } 50% { height: 100%; } }
+@keyframes live { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.6); } 100% { box-shadow: 0 0 0 10px rgba(52,211,153,0); } }
+@media (prefers-reduced-motion: reduce) { .auth-hero *, .auth-hero *::before { animation: none !important; } .ecg, .hero-pulse path { stroke-dashoffset: 0; } }
+
+@media (max-width: 1100px) { body.locked #loginModal { grid-template-columns: minmax(340px, 460px) 1fr; } .auth-side { padding: 32px 36px; } .auth-hero { padding: 36px; } .fc2 { inset-inline-end: -2%; } }
+@media (max-width: 860px) {
+  body.locked #loginModal { grid-template-columns: 1fr; }
+  .auth-hero { order: -1; padding: 22px 20px 26px; min-height: 0; }
+  .hero-art, .hero-pulse, .hero-feats { display: none; }
+  .hero-txt { margin-top: 18px; } .hero-txt h1 { font-size: 1.35rem; } .hero-txt p { margin: 0; font-size: .86rem; }
+  .auth-side { padding: 28px 22px 34px; } .auth-logo { margin-bottom: 24px; } .login-card h2 { font-size: 1.45rem; }
+}
 </style>
 </head>
 <body>
@@ -69,20 +141,81 @@ body.locked #loginModal { display: flex; position: static; min-height: calc(100v
 </header>
 
 <div id="loginModal">
-  <div class="login-card">
-    <span class="close-btn" onclick="closeLoginModal()"><i class="fas fa-xmark"></i></span>
-    <h2><i class="fas fa-shield-halved"></i> بوابة الدخول الموحدة</h2>
-    <p>سجّل الدخول ببريدك المعتمد، وسيتم توجيهك حسب صلاحيتك.</p>
-    <label class="form-label" for="loginEmail">البريد الإلكتروني</label>
-    <input type="email" id="loginEmail" class="login-input" placeholder="name@example.com" autocomplete="username" style="direction:ltr;text-align:left">
-    <label class="form-label" for="loginPass">كلمة المرور</label>
-    <input type="password" id="loginPass" class="login-input" placeholder="أدخل كلمة المرور" autocomplete="current-password">
-    <button class="btn-submit-login" id="btnLoginSubmit" onclick="submitLogin()">دخول</button>
-    <span class="link-forgot" onclick="forgotPassword()">نسيت كلمة المرور؟</span>
-    <a href="request_access.html" class="link-forgot"><i class="fas fa-user-plus"></i> تحتاج متابعة الأوامر المعلقة فقط؟ اطلب حساباً</a>
-    <p id="loginError"></p>
-    <p id="loginInfo"></p>
+  <div class="auth-side">
+    <div class="login-card">
+      <span class="close-btn" onclick="closeLoginModal()"><i class="fas fa-xmark"></i></span>
+      <div class="auth-logo">
+        <img src="TabukCluster.jpeg" alt="شعار تجمع تبوك الصحي" onerror="this.style.display='none'">
+        <div><b>تجمع تبوك الصحي</b><span>الإدارة الهندسية · الأجهزة الطبية</span></div>
+      </div>
+      <h2>مرحباً بك في <em>منصة المؤشرات</em></h2>
+      <p>سجّل الدخول ببريدك المعتمد للوصول إلى لوحات الصيانة الطبية حسب صلاحيتك.</p>
+      <label class="form-label" for="loginEmail">البريد الإلكتروني</label>
+      <div class="in-wrap"><i class="fas fa-envelope"></i><input type="email" id="loginEmail" class="login-input" placeholder="name@example.com" autocomplete="username" style="direction:ltr;text-align:left"></div>
+      <label class="form-label" for="loginPass">كلمة المرور</label>
+      <div class="in-wrap"><i class="fas fa-lock"></i><input type="password" id="loginPass" class="login-input" placeholder="أدخل كلمة المرور" autocomplete="current-password"><button type="button" class="eye" id="togglePass" title="إظهار كلمة المرور" aria-label="إظهار كلمة المرور"><i class="fas fa-eye"></i></button></div>
+      <button class="btn-submit-login" id="btnLoginSubmit" onclick="submitLogin()">دخول <i class="fas fa-arrow-left"></i></button>
+      <span class="link-forgot" onclick="forgotPassword()">نسيت كلمة المرور؟</span>
+      <p id="loginError"></p>
+      <p id="loginInfo"></p>
+      <a href="request_access.html" class="req-box"><span class="ri"><i class="fas fa-user-plus"></i></span><span>ليس لديك حساب؟<small>اطلب حساب متابعة للأوامر المعلقة</small></span><i class="fas fa-arrow-left"></i></a>
+      <div class="auth-foot"><span><i class="fas fa-shield-halved"></i> دخول آمن للحسابات المعتمدة فقط</span><span>قسم الأجهزة الطبية</span></div>
+    </div>
   </div>
+
+  <section class="auth-hero" aria-hidden="true">
+    <span class="hero-tag"><i class="live"></i> متابعة مستمرة · تحديث تلقائي من I-Assets</span>
+    <div class="hero-art">
+      <svg viewBox="0 0 520 520" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#818cf8"/></linearGradient>
+          <radialGradient id="gCore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#38bdf8" stop-opacity=".28"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <circle cx="260" cy="260" r="250" fill="url(#gCore)"/>
+        <circle cx="260" cy="260" r="236" fill="none" stroke="rgba(255,255,255,.07)"/>
+        <g class="spin">
+          <circle cx="260" cy="260" r="206" fill="none" stroke="url(#gRing)" stroke-width="2" stroke-dasharray="3 11" opacity=".9"/>
+          <circle cx="466" cy="260" r="7" fill="#38bdf8" filter="url(#glow)"/>
+          <circle cx="54" cy="260" r="5" fill="#a5b4fc" filter="url(#glow)"/>
+          <circle cx="260" cy="54" r="4" fill="#34d399" filter="url(#glow)"/>
+        </g>
+        <g class="spin rev">
+          <circle cx="260" cy="260" r="168" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.5" stroke-dasharray="70 22"/>
+          <circle cx="260" cy="92" r="5" fill="#7dd3fc" filter="url(#glow)"/>
+        </g>
+        <circle cx="260" cy="260" r="128" fill="rgba(255,255,255,.035)" stroke="rgba(255,255,255,.14)" stroke-width="1.5"/>
+        <circle cx="260" cy="260" r="128" fill="none" stroke="url(#gRing)" stroke-width="3" stroke-dasharray="120 684" stroke-linecap="round" class="spin rev" filter="url(#glow)"/>
+        <!-- شاشة المراقبة -->
+        <rect x="160" y="196" width="200" height="128" rx="16" fill="#081128" stroke="rgba(125,211,252,.45)" stroke-width="1.5"/>
+        <g stroke="rgba(125,211,252,.08)">
+          <line x1="160" y1="228" x2="360" y2="228"/><line x1="160" y1="260" x2="360" y2="260"/><line x1="160" y1="292" x2="360" y2="292"/>
+          <line x1="210" y1="196" x2="210" y2="324"/><line x1="260" y1="196" x2="260" y2="324"/><line x1="310" y1="196" x2="310" y2="324"/>
+        </g>
+        <circle cx="178" cy="212" r="4" fill="#34d399" class="blink"/>
+        <rect x="188" y="209" width="40" height="6" rx="3" fill="rgba(255,255,255,.22)"/>
+        <rect x="314" y="209" width="30" height="6" rx="3" fill="rgba(125,211,252,.35)"/>
+        <polyline class="ecg" points="172,272 202,272 212,260 222,272 238,272 248,232 260,308 272,248 282,272 304,272 314,262 324,272 348,272" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow)"/>
+        <rect x="246" y="324" width="28" height="22" fill="#0b1735" stroke="rgba(125,211,252,.25)"/>
+        <rect x="214" y="344" width="92" height="9" rx="4.5" fill="#0b1735" stroke="rgba(125,211,252,.3)"/>
+      </svg>
+      <div class="fcard fc1"><span class="fi"><i class="fas fa-heart-pulse"></i></span><div><b>جاهزية الأجهزة</b><small>حالة كل جهاز لحظة بلحظة</small></div><span class="bars"><i></i><i></i><i></i><i></i></span></div>
+      <div class="fcard fc2"><span class="fi"><i class="fas fa-magnet"></i></span><div><b>الرنين والمقطعية</b><small>غرف تحكم وشاشات عرض</small></div></div>
+      <div class="fcard fc3"><span class="fi"><i class="fas fa-calendar-check"></i></span><div><b>الصيانة الوقائية</b><small>الالتزام بالجدول الزمني</small></div></div>
+      <div class="fcard fc4"><span class="fi"><i class="fas fa-bell"></i></span><div><b>تنبيه فوري</b><small>عند تعطل أي جهاز</small></div></div>
+    </div>
+    <div class="hero-txt">
+      <h1>منصة مؤشرات <span>الصيانة الطبية</span></h1>
+      <p>متابعة جاهزية الأجهزة الطبية، والصيانة التصحيحية والوقائية، وغرف التحكم لمستشفيات ومراكز تجمع تبوك الصحي في مكان واحد.</p>
+      <div class="hero-feats">
+        <span><i class="fas fa-screwdriver-wrench"></i> الصيانة التصحيحية</span>
+        <span><i class="fas fa-calendar-check"></i> الصيانة الوقائية</span>
+        <span><i class="fas fa-tv"></i> شاشات متابعة الغرف</span>
+        <span><i class="fas fa-chart-line"></i> تقارير أسبوعية</span>
+      </div>
+    </div>
+    <svg class="hero-pulse" viewBox="0 0 1200 70" preserveAspectRatio="none"><path d="M0 40 H380 l14 -16 l12 16 H470 l12 -34 l14 60 l12 -42 l10 16 H760 l10 -10 l10 10 H1200" fill="none" stroke="#7dd3fc" stroke-width="2"/></svg>
+  </section>
 </div>
 
 <main class="page">
@@ -178,7 +311,7 @@ function homeFor(profile) {
 
 window.openLoginModal = function() {
   if (currentProfile) { location.href = homeFor(currentProfile); return; }
-  modal.style.display = 'flex';
+  modal.style.display = '';
   setTimeout(() => document.getElementById('loginEmail').focus(), 50);
 };
 window.closeLoginModal = function() {
@@ -234,7 +367,7 @@ window.submitLogin = async function() {
     errBox.style.display = 'block';
     errBox.innerHTML = '<i class="fas fa-circle-xmark"></i> ' + authErrorMessage(e);
     btn.disabled = false;
-    btn.innerHTML = 'دخول';
+    btn.innerHTML = 'دخول <i class="fas fa-arrow-left"></i>';
   }
 };
 
@@ -251,6 +384,11 @@ window.forgotPassword = async function() {
   infoBox.textContent = 'إذا كان البريد مسجلاً لدينا فسيصلك رابط إعادة تعيين كلمة المرور.';
 };
 
+document.getElementById('togglePass').addEventListener('click', () => {
+  const p = document.getElementById('loginPass'), show = p.type === 'password';
+  p.type = show ? 'text' : 'password';
+  document.querySelector('#togglePass i').className = 'fas ' + (show ? 'fa-eye-slash' : 'fa-eye');
+});
 document.getElementById('loginPass').addEventListener('keypress', e => { if (e.key === 'Enter') window.submitLogin(); });
 document.getElementById('loginEmail').addEventListener('keypress', e => { if (e.key === 'Enter') window.submitLogin(); });
 </script>
