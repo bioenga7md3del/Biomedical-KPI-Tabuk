@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<style>html { visibility: hidden; }</style>
+<title>بلاغات الأعطال</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="theme.css" rel="stylesheet">
+<style>
+.kpi .trend { font-size: .74rem; font-weight: 700; color: var(--muted); }
+.wait-card { border-top: 3px solid var(--bad); margin-bottom: 14px; }
+.wait-card.none { border-top-color: var(--good); }
+.count { background: var(--bad-bg); color: var(--bad); border-radius: 999px; padding: 1px 10px; font-size: .85rem; }
+.none .count { background: var(--good-bg); color: var(--good); }
+.tbl td.wrap, .tbl td .wrap { white-space: normal; min-width: 180px; max-width: 420px; line-height: 1.6; }
+.btn-more { border: 1px solid var(--line); background: var(--surface); color: var(--brand); border-radius: 8px; padding: 5px 10px; font-weight: 700; font-size: .8rem; cursor: pointer; white-space: nowrap; }
+.btn-more:hover { background: var(--brand-50); }
+.detail-row td { background: var(--surface-2) !important; white-space: normal !important; padding: 14px 16px; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 18px; }
+.detail-grid div > span { display: block; font-size: .74rem; color: var(--muted); font-weight: 700; }
+.detail-grid b { font-weight: 700; overflow-wrap: anywhere; }
+.detail-desc { margin-top: 12px; line-height: 1.7; }
+@media screen and (max-width: 1100px) {
+  .tbl .lo { display: none; }
+  .tbl th, .tbl td { white-space: normal; }
+  .tbl td.wrap, .tbl td .wrap { min-width: 0; }
+}
+@media screen and (max-width: 900px) {
+  .tbl .md { display: none; }
+  .tbl th, .tbl td { padding-inline: 6px; }
+  .tbl .tag { white-space: normal; }
+  .cell { min-width: 0; }
+  .wrap { overflow-wrap: anywhere; font-size: .78rem; }
+  .tbl th, .tbl td { font-size: .78rem; padding-inline: 5px; }
+  .btn-more { padding: 5px 8px; }
+  .btn-more span { display: none; }
+}
+@media print { .btn-more, .detail-row { display: none; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html">
+      <img src="TabukCluster.jpeg" alt="شعار تجمع تبوك الصحي" onerror="this.style.display='none'"/>
+      <div class="brand-t"><b>الإدارة الهندسية - الأجهزة الطبية</b><span>تجمع تبوك الصحي</span></div>
+    </a>
+    <nav class="nav">
+      <a href="index.html"><i class="fas fa-gauge-high"></i> لوحة القيادة</a>
+      <a href="tickets.html" class="on"><i class="fas fa-bell"></i> البلاغات</a>
+      <a href="cm_dashboard.html"><i class="fas fa-screwdriver-wrench"></i> التصحيحية</a>
+      <a href="ppm_dashboard.html"><i class="fas fa-calendar-check"></i> الوقائية</a>
+      <a href="pending_dashboard.html"><i class="fas fa-list-check"></i> المعلقة</a>
+      <a href="rooms.html"><i class="fas fa-tv"></i> الغرف</a>
+    </nav>
+    <div class="top-actions">
+      <div id="statusBadge" class="pill pill-load"><i class="fas fa-circle-notch fa-spin"></i> جاري التحميل</div>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>بلاغات الأعطال</h1>
+      <p id="scopeLabel">البلاغ من وقت فتحه حتى تحويله لأمر عمل</p>
+      <span class="sync" style="margin-top:4px"><i class="fas fa-rotate"></i> <span id="syncLabel">تُحدَّث تلقائياً من I-Assets</span></span>
+    </div>
+    <div class="head-actions no-print">
+      <button class="btn" id="btnXlsx"><i class="fas fa-file-excel" style="color:var(--good)"></i> تصدير Excel</button>
+      <button class="btn" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+    </div>
+  </div>
+
+  <div class="filters" style="margin-bottom:16px">
+    <div class="field"><label for="fSite"><i class="fas fa-hospital"></i> الموقع</label><select id="fSite"><option value="">كل المواقع</option></select></div>
+    <div class="field"><label for="fSvc"><i class="fas fa-layer-group"></i> الخدمة</label><select id="fSvc"><option value="">كل الخدمات</option></select></div>
+    <div class="field"><label for="fPeriod"><i class="fas fa-calendar"></i> الفترة</label><select id="fPeriod"></select></div>
+    <div class="seg" id="fRisk">
+      <button data-v="" class="on">كل الأجهزة</button>
+      <button data-v="A">خطورة A</button>
+      <button data-v="B">B</button>
+      <button data-v="C">C</button>
+    </div>
+  </div>
+
+  <div id="loading" class="loading"><i class="fas fa-circle-notch fa-spin"></i><div>جاري تحميل البيانات...</div></div>
+
+  <div id="dash" style="display:none">
+    <!-- البلاغات اللي محدش بدأ فيها -->
+    <div class="card wait-card" id="waitCard">
+      <div class="card-h"><div><h3><i class="fas fa-hourglass-half c-bad"></i> بلاغات لم تتحول لأمر عمل <span class="count" id="waitCount">0</span></h3><small>كل البلاغات المفتوحة حالياً مهما كانت الفترة المختارة، الأقدم أولاً</small></div></div>
+      <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tWait"></div></div>
+    </div>
+
+    <div class="grid g-3">
+      <div class="kpi" style="--k:var(--cm)"><div class="kpi-l"><i class="fas fa-bell"></i> إجمالي البلاغات</div><div class="kpi-v" id="k-total">–</div><div class="trend" id="t-total">&nbsp;</div></div>
+      <div class="kpi" style="--k:var(--bad)"><div class="kpi-l"><i class="fas fa-hourglass-half"></i> مفتوح الآن</div><div class="kpi-v" id="k-open">–</div><div class="kpi-s" id="k-open-s">&nbsp;</div></div>
+      <div class="kpi" style="--k:var(--good)"><div class="kpi-l"><i class="fas fa-right-left"></i> نسبة التحويل لأمر عمل</div><div class="kpi-v" id="k-conv">–</div><div class="kpi-s" id="k-conv-s">&nbsp;</div></div>
+      <div class="kpi" style="--k:var(--info)"><div class="kpi-l"><i class="fas fa-stopwatch"></i> متوسط مدة التحويل</div><div class="kpi-v"><span id="k-days">–</span><small>يوم</small></div><div class="trend" id="t-days">من البلاغ إلى أمر العمل</div></div>
+      <div class="kpi" style="--k:var(--brand)"><div class="kpi-l"><i class="fas fa-bolt"></i> تحولت في نفس اليوم</div><div class="kpi-v" id="k-same">–</div><div class="kpi-s" id="k-same-s">&nbsp;</div></div>
+      <div class="kpi" style="--k:var(--faint)"><div class="kpi-l"><i class="fas fa-ban"></i> أُغلقت بدون أمر عمل</div><div class="kpi-v" id="k-closed">–</div><div class="kpi-s">بلاغات انتهت من غير تحويل</div></div>
+    </div>
+
+    <div class="section"><h2><i class="fas fa-chart-line"></i> الاتجاه والتوزيع</h2></div>
+    <div class="grid g-2">
+      <div class="card">
+        <div class="card-h"><div><h3 id="trendTitle">البلاغات شهرياً</h3><small>حسب تاريخ فتح البلاغ</small></div></div>
+        <div class="card-b"><div class="chart"><canvas id="chTrend"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>البلاغات حسب الموقع</h3><small>أعلى 10 مواقع في الفترة المختارة</small></div></div>
+        <div class="card-b"><div class="chart"><canvas id="chSite"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>أكثر الأقسام بلاغاً</h3><small>أعلى 10 أقسام</small></div></div>
+        <div class="card-b"><div class="chart"><canvas id="chDept"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>أكثر الأجهزة بلاغاً</h3><small>أعلى 10 أنواع</small></div></div>
+        <div class="card-b"><div class="chart"><canvas id="chType"></canvas></div></div>
+      </div>
+    </div>
+
+    <div class="section"><h2><i class="fas fa-hospital"></i> مقارنة المواقع</h2></div>
+    <div class="card"><div class="tbl-wrap" id="tSites"></div></div>
+
+    <div class="section"><h2><i class="fas fa-table-list"></i> كل البلاغات</h2></div>
+    <div class="card">
+      <div class="card-h">
+        <div><h3>سجل البلاغات</h3><small id="logSub"></small></div>
+        <div class="tbl-tools no-print">
+          <div class="field"><label for="fStatus">الحالة</label><select id="fStatus"></select></div>
+          <input class="search" id="qLog" type="search" aria-label="بحث في البلاغات" placeholder="رقم / جهاز / كونترول / قسم...">
+        </div>
+      </div>
+      <div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tLog"></div></div>
+    </div>
+
+    <div class="footer">إدارة الصيانة - قسم الأجهزة الطبية | تجمع تبوك الصحي</div>
+  </div>
+</main>
+
+<script type="module">
+import { requireRole, siteScope, showScopeBar, lockSiteSelect, ALL_ROLES } from "./firebase-init.js";
+import { loadMaintenanceRows, fmtSync } from "./data-loader.js";
+import { loadServices, fillServiceSelect, inService } from "./services.js";
+import { parseDate, riskOf, deviceType, groupBy, mean, pct, monthKey, monthName, monthShort, MONTHS_AR, DAY,
+  fmtInt, fmt1, fmtPct, esc, tone, cell, riskTag, sortTable, shortSite, chartDefaults, COLORS } from "./kpi.js";
+
+const { profile: PROFILE } = await requireRole(ALL_ROLES);
+const SCOPE = siteScope(PROFILE);   // المُشاهد/المدير يرى مواقعه فقط
+showScopeBar(PROFILE);
+const $ = id => document.getElementById(id);
+let ALL = [], SVC = new Map(), CUR = null;
+const F = { site: '', service: '', period: '', risk: '', status: '' };
+const charts = {};
+const LOG_LIMIT = 100;
+const tblState = { wait: { key: 'age', dir: 'desc' }, sites: { key: 't', dir: 'desc' }, log: { key: 'date', dir: 'desc', limit: LOG_LIMIT } };
+
+const STATUS = {
+  open: { label: 'مفتوح', tag: 'tag-a' },
+  conv: { label: 'تحول لأمر عمل', tag: 'tag-c' },
+  done: { label: 'منتهي', tag: 'tag-x' },
+  closed: { label: 'أُغلق بدون أمر عمل', tag: 'tag-b' },
+  other: { label: 'أخرى', tag: 'tag-x' }
+};
+const statusTag = k => '<span class="tag ' + STATUS[k].tag + '">' + STATUS[k].label + '</span>';
+const stageOf = o => o.status === 'open' ? 'open' : o.status === 'wo' ? 'conv' : o.status === 'ended' ? 'done' : o.woId ? 'conv' : o.status === 'closed' ? 'closed' : 'other';
+const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+// التاريخ في I-Assets بدون ساعة، فكل المدد بالأيام الكاملة
+function norm(o) {
+  const date = parseDate(o.date), woDate = parseDate(o.woDate), stage = stageOf(o);
+  const diff = date && woDate ? Math.round((woDate - date) / DAY) : null;
+  return {
+    id: String(o.id), site: o.site || 'غير محدد', dept: o.dept || '-', room: o.room || '', device: o.device || '-', type: deviceType(o.device),
+    controlNo: String(o.controlNo || ''), risk: riskOf(o.cls), date, woDate, woId: o.woId || '', stage, desc: o.desc || '',
+    conv: stage === 'conv' || stage === 'done',
+    days: diff != null && diff >= 0 ? diff : null,
+    age: stage === 'open' && date ? Math.max(0, Math.round((midnight(new Date()) - date) / DAY)) : null
+  };
+}
+
+function summary(rows) {
+  const conv = rows.filter(r => r.conv), days = conv.map(r => r.days).filter(v => v != null);
+  return {
+    t: rows.length, open: rows.filter(r => r.stage === 'open').length, conv: conv.length, closed: rows.filter(r => r.stage === 'closed').length,
+    rate: pct(conv.length, rows.length), days: mean(days), timed: days.length, same: pct(days.filter(v => v === 0).length, days.length)
+  };
+}
+
+async function init() {
+  try {
+    const [loaded, svc] = await Promise.all([loadMaintenanceRows('tk'), loadServices()]);
+    SVC = svc;
+    ALL = loaded.rows.filter(r => !SCOPE || SCOPE.has(r.site)).map(norm);
+    if (!ALL.length) { setBadge('err', 'fa-circle-xmark', 'لا توجد بيانات'); $('loading').innerHTML = '<div>لا توجد بلاغات</div>'; return; }
+    const sync = loaded.meta && fmtSync(loaded.meta.updatedAt); if (sync) $('syncLabel').textContent = sync;
+    if (loaded.stale) setBadge('err', 'fa-triangle-exclamation', 'نسخة محفوظة (' + fmtInt(ALL.length) + ')');
+    else setBadge('ok', 'fa-circle-check', fmtInt(ALL.length) + ' بلاغ');
+    setupFilters();
+    $('loading').style.display = 'none'; $('dash').style.display = 'block';
+    update();
+  } catch (e) {
+    console.error(e);
+    setBadge('err', 'fa-triangle-exclamation', 'تعذر الاتصال');
+    $('loading').innerHTML = '<i class="fas fa-plug-circle-xmark"></i><div>تعذر تحميل البيانات. <a href="javascript:location.reload()" style="color:var(--brand-600);font-weight:800">أعد المحاولة</a></div>';
+  }
+}
+function setBadge(kind, icon, text) { const b = $('statusBadge'); b.className = 'pill pill-' + kind; b.innerHTML = '<i class="fas ' + icon + '"></i> ' + text; }
+
+function setupFilters() {
+  const sites = [...new Set(ALL.map(r => r.site))].sort((a, b) => a.localeCompare(b, 'ar'));
+  $('fSite').innerHTML = '<option value="">كل المواقع</option>' + sites.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+  lockSiteSelect($('fSite'), PROFILE);
+  const months = [...new Set(ALL.filter(r => r.date).map(r => monthKey(r.date)))].sort().reverse();
+  $('fPeriod').innerHTML = '<option value="">كل الفترة</option><option value="last90">آخر 90 يوم</option>' + months.map(k => '<option value="' + k + '">' + monthName(k) + '</option>').join('');
+  $('fSite').onchange = e => { F.site = e.target.value; update(); };
+  fillServiceSelect($('fSvc'), SVC);
+  $('fSvc').onchange = e => { F.service = e.target.value; update(); };
+  $('fPeriod').onchange = e => { F.period = e.target.value; update(); };
+  $('fRisk').querySelectorAll('button').forEach(b => b.onclick = () => {
+    $('fRisk').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    F.risk = b.dataset.v; update();
+  });
+  const used = new Set(ALL.map(r => r.stage));
+  $('fStatus').innerHTML = '<option value="">الكل</option>' + Object.keys(STATUS).filter(k => used.has(k)).map(k => '<option value="' + k + '">' + STATUS[k].label + '</option>').join('');
+  $('fStatus').onchange = e => { F.status = e.target.value; renderLog(); };
+  $('qLog').oninput = () => renderLog();
+  $('btnXlsx').onclick = exportXlsx;
+  for (const id of ['tWait', 'tLog']) $(id).addEventListener('click', toggleDetails);
+}
+
+const inPeriod = r => !F.period || (r.date && (F.period === 'last90' ? (Date.now() - r.date) / DAY <= 90 : monthKey(r.date) === F.period));
+const base = () => ALL.filter(r => (!F.site || r.site === F.site) && inService(SVC, F.service, r.controlNo) && (!F.risk || r.risk === F.risk));
+
+function update() {
+  const b = base(), rows = b.filter(inPeriod), s = summary(rows);
+  CUR = { rows, open: b.filter(r => r.stage === 'open') };
+  $('scopeLabel').textContent = [F.site || (SCOPE && SCOPE.size === 1 ? [...SCOPE][0] : 'كل المواقع'), F.service || null, F.risk ? 'أجهزة خطورة ' + F.risk : null,
+    F.period === 'last90' ? 'آخر 90 يوم' : F.period ? monthName(F.period) : null].filter(Boolean).join(' · ');
+
+  $('k-total').textContent = fmtInt(s.t);
+  $('k-open').textContent = fmtInt(CUR.open.length);
+  const oldest = Math.max(...CUR.open.map(r => r.age || 0));
+  $('k-open-s').textContent = CUR.open.length ? (oldest ? 'أقدمها من ' + fmtInt(oldest) + ' يوم' : 'كلها من اليوم') : 'لا يوجد بلاغ منتظر';
+  $('k-conv').textContent = fmtPct(s.rate);
+  $('k-conv-s').textContent = fmtInt(s.conv) + ' من ' + fmtInt(s.t) + ' بلاغ';
+  $('k-days').textContent = fmt1(s.days);
+  $('k-same').textContent = fmtPct(s.same);
+  $('k-same-s').textContent = 'من ' + fmtInt(s.timed) + ' بلاغ معروف تاريخ تحويله';
+  $('k-closed').textContent = fmtInt(s.closed);
+  monthCompare(b);
+  renderWait(); renderCharts(rows); renderSites(rows); renderLog();
+}
+
+// من أول الشهر الحالي حتى اليوم مقابل نفس الأيام من الشهر السابق
+function monthCompare(b) {
+  const now = new Date();
+  $('t-total').innerHTML = '&nbsp;'; $('t-days').textContent = 'من البلاغ إلى أمر العمل';
+  if (F.period && F.period !== monthKey(now)) return;
+  const from = new Date(now.getFullYear(), now.getMonth(), 1), pFrom = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const pTo = new Date(pFrom.getFullYear(), pFrom.getMonth(), Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth(), 0).getDate()), 23, 59, 59);
+  const c = summary(b.filter(r => r.date && r.date >= from && r.date <= now)), p = summary(b.filter(r => r.date && r.date >= pFrom && r.date <= pTo));
+  const tail = ' عن نفس الفترة من ' + MONTHS_AR[pFrom.getMonth()];
+  const delta = (x, y, txt) => x === y ? 'مثل نفس الفترة من ' + MONTHS_AR[pFrom.getMonth()] : '<span class="' + (x > y ? 'delta-bad' : 'delta-good') + '">' + (x > y ? '▲ ' : '▼ ') + txt + '</span>' + tail;
+  $('t-total').innerHTML = 'هذا الشهر ' + fmtInt(c.t) + (p.t ? ' · ' + delta(c.t, p.t, Math.abs(Math.round((c.t - p.t) / p.t * 100)) + '%') : '');
+  if (c.days != null && p.days != null) {
+    const x = Math.round(c.days * 10) / 10, y = Math.round(p.days * 10) / 10;
+    $('t-days').innerHTML = 'هذا الشهر ' + fmt1(x) + ' · ' + delta(x, y, fmt1(Math.abs(x - y)) + ' يوم');
+  }
+}
+
+const dateTxt = d => d ? d.toLocaleDateString('en-GB') : '–';
+const moreBtn = (v, r) => '<button class="btn-more" data-id="' + esc(r.id) + '" aria-expanded="false" aria-label="تفاصيل البلاغ ' + esc(r.id) + '"><span>التفاصيل </span><i class="fas fa-chevron-down"></i></button>';
+const wrap = (t, auto) => '<div class="wrap"' + (auto ? ' dir="auto"' : '') + '>' + t + '</div>';
+// الأعمدة الأقل أهمية تختفي في الشاشات الصغيرة (كلها موجودة في التفاصيل)
+function hideCols(el, cols) {
+  cols.forEach((c, i) => { if (c.hide) el.querySelectorAll('tr > :nth-child(' + (i + 1) + ')').forEach(x => x.classList.add(c.hide)); });
+}
+function table(el, cols, rows, state) {
+  sortTable(el, cols, rows, state);
+  hideCols(el, cols);
+  // sortTable يعيد الرسم عند الضغط على العنوان
+  if (!el._obs) { el._obs = new MutationObserver(() => hideCols(el, el._cols)); el._obs.observe(el, { childList: true }); }
+  el._cols = cols;
+}
+
+function toggleDetails(e) {
+  const btn = e.target.closest('.btn-more');
+  if (!btn) return;
+  const tr = btn.closest('tr'), next = tr.nextElementSibling, open = !(next && next.classList.contains('detail-row'));
+  btn.setAttribute('aria-expanded', String(open));
+  btn.querySelector('i').className = 'fas fa-chevron-' + (open ? 'up' : 'down');
+  if (!open) { next.remove(); return; }
+  const r = ALL.find(x => x.id === btn.dataset.id);
+  const f = (l, v) => '<div><span>' + l + '</span><b>' + v + '</b></div>';
+  const d = document.createElement('tr');
+  d.className = 'detail-row';
+  d.innerHTML = '<td colspan="' + tr.children.length + '"><div class="detail-grid">' +
+    f('رقم البلاغ', esc(r.id)) + f('الحالة', statusTag(r.stage)) + f('الموقع', esc(r.site)) + f('القسم', esc(r.dept)) + f('الغرفة', esc(r.room || '–')) +
+    f('الجهاز', esc(r.device)) + f('رقم الكونترول', esc(r.controlNo || '–')) + f('الخطورة', riskTag(r.risk)) + f('تاريخ البلاغ', dateTxt(r.date)) +
+    (r.stage === 'open' ? f('عمر البلاغ', fmtInt(r.age) + ' يوم') : f('أمر العمل', esc(r.woId || '–')) + f('تاريخ التحويل', dateTxt(r.woDate)) + f('مدة التحويل', r.days == null ? '–' : r.days + ' يوم')) +
+    '</div>' + (r.desc ? '<div class="detail-desc"><b>وصف العطل:</b> <bdi>' + esc(r.desc) + '</bdi></div>' : '') + '</td>';
+  tr.after(d);
+}
+
+function renderWait() {
+  const n = CUR.open.length;
+  $('waitCount').textContent = fmtInt(n);
+  $('waitCard').classList.toggle('none', !n);
+  if (!n) { $('tWait').innerHTML = '<div class="empty"><i class="fas fa-circle-check c-good"></i> كل البلاغات تحولت لأوامر عمل</div>'; return; }
+  table($('tWait'), [
+    { key: 'id', label: 'رقم البلاغ', html: v => '<span class="strong num">' + esc(v) + '</span>' },
+    { key: 'age', label: 'العمر', html: v => v == null ? '–' : cell(v, tone(v, 1, 3, false), v ? v + ' يوم' : 'اليوم') },
+    { key: 'site', label: 'الموقع', html: v => esc(shortSite(v)) },
+    { key: 'device', label: 'الجهاز', html: (v, r) => wrap(esc(r.type) + '<span class="sub">' + esc(r.dept) + '</span>') },
+    { key: 'risk', label: 'الخطورة', hide: 'md', html: v => riskTag(v) },
+    { key: 'desc', label: 'وصف العطل', hide: 'lo', html: v => wrap(esc(v.length > 110 ? v.slice(0, 110) + '…' : v) || '–', true) },
+    { key: 'more', label: '', html: moreBtn }
+  ], CUR.open, tblState.wait);
+}
+
+function draw(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+
+function renderCharts(rows) {
+  chartDefaults();
+  const daily = F.period && F.period !== 'last90';
+  const dk = d => daily ? d.getDate() : monthKey(d);
+  const dated = rows.filter(r => r.date), n = groupBy(dated, r => dk(r.date));
+  let keys = [...n.keys()].sort();
+  if (daily) {
+    const [y, m] = F.period.split('-').map(Number), now = new Date();
+    keys = Array.from({ length: F.period === monthKey(now) ? now.getDate() : new Date(y, m, 0).getDate() }, (_, i) => i + 1);
+  }
+  const count = (k, f) => (n.get(k) || []).filter(f).length;
+  $('trendTitle').textContent = daily ? 'البلاغات يومياً - ' + monthName(F.period) : 'البلاغات شهرياً';
+  draw('chTrend', {
+    type: 'bar',
+    data: { labels: keys.map(k => daily ? k : monthShort(k) + (keys.length > 12 ? ' ' + k.slice(2, 4) : '')), datasets: [
+      { label: 'تحولت لأمر عمل', data: keys.map(k => count(k, r => r.conv)), backgroundColor: COLORS.brand },
+      { label: 'لم تتحول', data: keys.map(k => count(k, r => !r.conv)), backgroundColor: COLORS.warn }
+    ] },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'start' } },
+      scales: { x: { stacked: true, reverse: true, grid: { display: false } }, y: { stacked: true, position: 'right', beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+  const top = (id, fn, name, color) => {
+    const l = [...groupBy(rows, fn).entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 10);
+    const cut = t => t.length > 32 ? t.slice(0, 32) + '…' : t;
+    draw(id, {
+      type: 'bar',
+      data: { labels: l.map(x => cut(name(x[0], x[1][0]))), datasets: [{ label: 'بلاغات', data: l.map(x => x[1].length), backgroundColor: color }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => name(l[i[0].dataIndex][0], l[i[0].dataIndex][1][0]) } } },
+        scales: { x: { reverse: true, beginAtZero: true, ticks: { precision: 0 } }, y: { position: 'right', grid: { display: false }, ticks: { font: { size: 11 } } } } }
+    });
+  };
+  const one = F.site || (SCOPE && SCOPE.size === 1);
+  top('chSite', r => r.site, k => shortSite(k), COLORS.brand);
+  // نفس اسم القسم يتكرر في أكثر من مستشفى، فيُحسب كل موقع وحده
+  top('chDept', r => r.site + '|' + r.dept, (k, r) => one ? r.dept : r.dept + ' - ' + shortSite(r.site), COLORS.C);
+  top('chType', r => r.type, k => k, COLORS.cm);
+}
+
+function renderSites(rows) {
+  const openBy = groupBy(CUR.open, r => r.site), by = groupBy(rows, r => r.site);
+  const data = [...new Set([...by.keys(), ...openBy.keys()])].map(site => ({ site, ...summary(by.get(site) || []), open: (openBy.get(site) || []).length }));
+  const na = '<span class="c-muted">–</span>';
+  table($('tSites'), [
+    { key: 'site', label: 'الموقع', html: v => '<span class="strong">' + esc(v) + '</span>' },
+    { key: 't', label: 'البلاغات', num: true, html: v => fmtInt(v) },
+    { key: 'open', label: 'مفتوح الآن', num: true, html: v => v ? '<span class="strong c-bad">' + v + '</span>' : '<span class="c-muted">0</span>' },
+    { key: 'rate', label: 'التحويل', num: true, html: v => v == null ? na : fmtPct(v) },
+    { key: 'days', label: 'مدة التحويل (يوم)', num: true, hide: 'md', html: v => v == null ? na : cell(v, tone(v, 1, 2, false), fmt1(v)) },
+    { key: 'same', label: 'نفس اليوم', num: true, hide: 'md', html: v => v == null ? na : fmtPct(v) },
+    { key: 'closed', label: 'بدون أمر عمل', num: true, hide: 'md', html: v => fmtInt(v) }
+  ], data, tblState.sites);
+}
+
+function logRows() {
+  const s = $('qLog').value.trim().toLowerCase();
+  return CUR.rows.filter(r => (!F.status || r.stage === F.status) && (!s || [r.id, r.woId, r.device, r.controlNo, r.dept, r.site, r.room, r.desc].join(' ').toLowerCase().includes(s)));
+}
+function renderLog() {
+  const rows = logRows();
+  $('logSub').textContent = rows.length > LOG_LIMIT ? 'معروض ' + LOG_LIMIT + ' من ' + fmtInt(rows.length) + ' بلاغ، والتصدير يشمل الكل' : fmtInt(rows.length) + ' بلاغ';
+  table($('tLog'), [
+    { key: 'id', label: 'رقم البلاغ', html: v => '<span class="strong num">' + esc(v) + '</span>' },
+    { key: 'date', label: 'التاريخ', html: v => dateTxt(v) },
+    { key: 'site', label: 'الموقع', hide: 'md', html: v => esc(shortSite(v)) },
+    { key: 'device', label: 'الجهاز', html: (v, r) => wrap(esc(r.type) + '<span class="sub">' + esc(r.dept) + '</span>') },
+    { key: 'controlNo', label: 'الكونترول', hide: 'lo', html: v => '<span class="num">' + esc(v || '–') + '</span>' },
+    { key: 'risk', label: 'الخطورة', hide: 'lo', html: v => riskTag(v) },
+    { key: 'stage', label: 'الحالة', html: v => statusTag(v) },
+    { key: 'woId', label: 'أمر العمل', hide: 'md', html: v => '<span class="num">' + esc(v || '–') + '</span>' },
+    { key: 'days', label: 'مدة التحويل', num: true, hide: 'lo', html: v => v == null ? '<span class="c-muted">–</span>' : v ? v + ' يوم' : 'نفس اليوم' },
+    { key: 'more', label: '', html: moreBtn }
+  ], rows, tblState.log);
+}
+
+// تصدير Excel: يحمّل المكتبة عند الحاجة فقط
+async function exportXlsx() {
+  if (!CUR) return;
+  try {
+    if (!window.XLSX) await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+  } catch (e) { alert('تعذر تحميل أداة التصدير. تحقق من الاتصال وحاول مرة أخرى.'); return; }
+  const line = r => ({ 'رقم البلاغ': r.id, 'التاريخ': dateTxt(r.date), 'الحالة': STATUS[r.stage].label, 'الموقع': r.site, 'القسم': r.dept, 'الغرفة': r.room, 'الجهاز': r.device, 'الكونترول': r.controlNo,
+    'الخطورة': r.risk, 'أمر العمل': r.woId, 'تاريخ التحويل': r.woDate ? dateTxt(r.woDate) : '', 'مدة التحويل (يوم)': r.days ?? '' });
+  const wb = XLSX.utils.book_new();
+  const add = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{}]), name);
+  add('المفتوحة', CUR.open.slice().sort((a, b) => b.age - a.age).map(r => ({ ...line(r), 'العمر (يوم)': r.age, 'وصف العطل': r.desc })));
+  add('البلاغات', logRows().slice().sort((a, b) => (b.date || 0) - (a.date || 0)).map(line));
+  XLSX.writeFile(wb, 'tickets_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+}
+
+init();
+</script>
+</body>
+</html>

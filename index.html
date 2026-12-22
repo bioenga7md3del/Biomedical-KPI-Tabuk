@@ -11,7 +11,8 @@
 <link href="theme.css" rel="stylesheet">
 <style>
 /* البوابات */
-.portals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.portals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1400px) { .portals { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .portal { display: flex; gap: 14px; align-items: flex-start; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s, transform .15s; }
 .portal:hover { border-color: var(--pc); box-shadow: var(--shadow-lg); transform: translateY(-2px); }
 .portal .ic { width: 42px; height: 42px; border-radius: 11px; background: var(--pbg); color: var(--pc); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.05rem; }
@@ -127,6 +128,7 @@ body.locked #loginModal { display: grid; grid-template-columns: minmax(380px, 52
     </a>
     <nav class="nav">
       <a href="index.html" class="on"><i class="fas fa-gauge-high"></i> لوحة القيادة</a>
+      <a href="tickets.html"><i class="fas fa-bell"></i> البلاغات</a>
       <a href="cm_dashboard.html"><i class="fas fa-screwdriver-wrench"></i> التصحيحية</a>
       <a href="ppm_dashboard.html"><i class="fas fa-calendar-check"></i> الوقائية</a>
       <a href="pending_dashboard.html"><i class="fas fa-list-check"></i> المعلقة</a>
@@ -273,6 +275,7 @@ body.locked #loginModal { display: grid; grid-template-columns: minmax(380px, 52
   <!-- البوابات -->
   <div class="section"><h2><i class="fas fa-grip"></i> الأنظمة الفرعية</h2></div>
   <div class="portals">
+    <a href="tickets.html" class="portal" style="--pc:var(--bad);--pbg:var(--bad-bg)"><div class="ic"><i class="fas fa-bell"></i></div><div><h3>بلاغات الأعطال</h3><p>البلاغات اللي لم تتحول لأمر عمل، ومدة التحويل حسب الموقع.</p><span class="go">فتح اللوحة <i class="fas fa-arrow-left"></i></span></div></a>
     <a href="cm_dashboard.html" class="portal" style="--pc:var(--cm);--pbg:var(--cm-bg)"><div class="ic"><i class="fas fa-screwdriver-wrench"></i></div><div><h3>الصيانة التصحيحية</h3><p>الأعطال وزمن الاستجابة والإصلاح، حسب الخطورة والموقع والجهاز.</p><span class="go">فتح اللوحة <i class="fas fa-arrow-left"></i></span></div></a>
     <a href="ppm_dashboard.html" class="portal" style="--pc:var(--ppm);--pbg:var(--ppm-bg)"><div class="ic"><i class="fas fa-calendar-check"></i></div><div><h3>الصيانة الوقائية</h3><p>الالتزام بالخطة المجدولة والأوامر المتأخرة وتحت الإجراء.</p><span class="go">فتح اللوحة <i class="fas fa-arrow-left"></i></span></div></a>
     <a href="pending_dashboard.html" class="portal" style="--pc:var(--pend);--pbg:var(--pend-bg)"><div class="ic"><i class="fas fa-list-check"></i></div><div><h3>الأوامر المعلقة <i class="fas fa-lock lock"></i></h3><p>الأوامر المفتوحة وأعمارها وإفادات مديري المواقع.</p><span class="go">فتح اللوحة <i class="fas fa-arrow-left"></i></span></div></a>

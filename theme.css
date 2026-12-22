@@ -46,14 +46,14 @@ button, select, input { font-family: inherit; }
 
 /* ---------- الشريط العلوي ---------- */
 .topbar { position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,.92); backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--line); }
-.topbar-in { max-width: 1480px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 18px; }
+.topbar-in { max-width: 1480px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .brand img { height: 46px; width: auto; }
 .brand-t { display: flex; flex-direction: column; min-width: 0; }
 .brand-t b { font-size: 1.02rem; font-weight: 800; color: var(--brand); white-space: nowrap; }
 .brand-t span { font-size: .78rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
-.nav { display: flex; gap: 2px; margin-inline-start: 8px; flex-wrap: wrap; }
-.nav a { padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: .88rem; color: var(--ink-2); display: inline-flex; align-items: center; gap: 7px; }
+.nav { display: flex; gap: 2px; flex-wrap: wrap; }
+.nav a { padding: 8px; border-radius: 8px; font-weight: 700; font-size: .84rem; color: var(--ink-2); display: inline-flex; align-items: center; gap: 7px; }
 .nav a:hover { background: var(--surface-2); color: var(--brand); }
 .nav a.on { background: var(--brand-50); color: var(--brand); }
 .top-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; }
@@ -166,6 +166,9 @@ table.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size
 .footer { text-align: center; color: var(--faint); font-size: .8rem; font-weight: 600; margin-top: 34px; }
 
 /* ---------- الاستجابة للشاشات ---------- */
+/* القائمة العلوية تبقى في سطر واحد على شاشات اللابتوب */
+@media (max-width: 1400px) { .nav a i { display: none; } }
+@media (max-width: 1250px) { .brand-t { display: none; } }
 @media (max-width: 1100px) {
   .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

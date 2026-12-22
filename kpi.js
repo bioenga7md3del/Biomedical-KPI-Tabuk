@@ -242,6 +242,7 @@ export function sortTable(el, cols, rows, state) {
     const k = state.key, dir = state.dir === 'asc' ? 1 : -1;
     const sorted = rows.slice().sort((a, b) => {
       let x = a[k], y = b[k];
+      if (x instanceof Date) x = +x; if (y instanceof Date) y = +y;
       if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
       return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'ar')) * dir;
     });
