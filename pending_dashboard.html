@@ -153,6 +153,9 @@ td.col-device { min-width: 170px; }
 .btn-more:hover, .btn-more[aria-expanded="true"] { background: var(--brand-50); }
 .btn-more i { transition: transform .15s; }
 .btn-more[aria-expanded="true"] i { transform: rotate(180deg); }
+.btn-reply { margin-bottom: 6px; padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: .78rem; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; background: var(--brand); color: #fff; text-decoration: none; }
+.btn-reply:hover { opacity: .9; }
+.detail-actions .btn-reply { margin-bottom: 0; }
 .detail-row > td { padding: 0; background: var(--surface-2); border-bottom: 1px solid var(--line); }
 .detail-box { padding: 14px 18px; display: grid; gap: 14px; }
 .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; }
@@ -172,7 +175,7 @@ th .si { display: none; }
 th.sorted .si { display: inline; }
 td.col-device { min-width: 0; overflow-wrap: anywhere; }
 .main-row td.col-site { white-space: normal !important; }
-.btn-more .lbl { display: none; }
+.btn-more .lbl, .main-row .btn-reply .lbl { display: none; }
 .detail-box { padding: 12px; }
 .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -632,6 +635,12 @@ function shortSite(s) { return String(s || '-').replace(/^مستشف[ىي]\s+/, 
 // الصفوف المفتوحة تفاصيلها (تبقى مفتوحة بعد الفرز أو الفلترة)
 const OPEN_ROWS = new Set();
 
+// مدير الموقع يكتب الإفادة من بوابته، والزر يفتح نافذة الإفادة لنفس الأمر مباشرة
+function replyBtn(row) {
+if (PROFILE.role !== 'manager' || row.site !== PROFILE.site) return '';
+return '<a class="btn-reply" href="manager.html?update=' + encodeURIComponent(row._docId) + '" aria-label="إضافة إفادة للأمر ' + esc(row.id) + '"><i class="fas fa-pen"></i> <span class="lbl">إفادة</span></a>';
+}
+
 function detailRow(row) {
 const f = (label, v) => '<div><span>' + label + '</span><b>' + esc(v || '-') + '</b></div>';
 const tr = document.createElement('tr');
@@ -645,7 +654,7 @@ f('تاريخ الفتح', String(row.failDate || row.startDate || '-').substrin
 '</div>' +
 (row.description ? '<div class="detail-text"><b>وصف العطل:</b> ' + esc(row.description) + '</div>' : '') +
 '<div class="detail-text">' + updateHtml(row) + '</div>' +
-'<div class="detail-actions"><button class="btn-timeline"><i class="fas fa-route"></i> المسار</button>' +
+'<div class="detail-actions">' + replyBtn(row) + '<button class="btn-timeline"><i class="fas fa-route"></i> المسار</button>' +
 (PROFILE.role === 'admin' ? '<button class="btn-note"><i class="fas fa-comment-medical"></i> ملاحظة</button>' +
 '<button class="btn-hide' + (row.hiddenFromViewer ? ' is-hidden' : '') + '"><i class="fas ' + (row.hiddenFromViewer ? 'fa-eye' : 'fa-eye-slash') + '"></i> ' + (row.hiddenFromViewer ? 'إظهار للعرض' : 'إخفاء عن العرض') + '</button>' : '') +
 '</div></div></td>';
@@ -694,7 +703,7 @@ tr.innerHTML =
 '<td class="col-tech">' + esc(row.tech || '-') + '</td>' +
 '<td class="col-info">' + infoCell(row) + '</td>' +
 '<td class="col-update">' + updateHtml(row) + '</td>' +
-'<td class="header-actions-col"><button class="btn-more" aria-label="تفاصيل الأمر ' + esc(row.id) + '"><span class="lbl">التفاصيل</span> <i class="fas fa-chevron-down"></i></button></td>';
+'<td class="header-actions-col">' + replyBtn(row) + '<button class="btn-more" aria-label="تفاصيل الأمر ' + esc(row.id) + '"><span class="lbl">التفاصيل</span> <i class="fas fa-chevron-down"></i></button></td>';
 tbody.appendChild(tr);
 const btn = tr.querySelector('.btn-more');
 let detail = null;

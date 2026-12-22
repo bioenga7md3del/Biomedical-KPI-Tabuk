@@ -1353,7 +1353,15 @@ loadAlerts().catch(e => console.warn('ticket_alerts', e.code || e));
 
 $('btnAddOrder').addEventListener('click', window.openAddOrderModal);
 
-loadSiteOrders();
+// القادم من صفحة المعلقة (?update=رقم المستند): نفتح نافذة الإفادة لنفس الأمر
+loadSiteOrders().then(() => {
+const id = new URLSearchParams(location.search).get('update');
+if (!id) return;
+history.replaceState(null, '', location.pathname);
+const o = LOCAL_ORDERS.find(x => x.docId === id);
+if (o) window.openModal(o.id);
+else alert('تعذر فتح أمر العمل. قد يكون أُغلق أو تغيّرت حالته، أو تعذر تحميل البيانات.');
+});
 </script>
 <div id="actionsMenu"></div>
 <div id="lightbox"><img id="lbImg" alt=""></div>
