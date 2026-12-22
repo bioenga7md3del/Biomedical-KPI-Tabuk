@@ -124,7 +124,7 @@ tbody tr:hover { background: #f0f9ff; }
 .tp-green { border-top: 4px solid var(--green); }
 
 #commentModal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(4px); align-items: center; justify-content: center; z-index: 1000; }
-#addOrderModal, #closeOrderModal, #editOrderModal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(4px); align-items: center; justify-content: center; z-index: 1000; }
+#addOrderModal, #closeOrderModal, #editOrderModal, #alertsModal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(4px); align-items: center; justify-content: center; z-index: 1000; }
 .modal-content { background: #fff; padding: 28px; border-radius: 18px; width: 95%; max-width: 620px; box-shadow: 0 25px 50px -12px rgba(0,0,0,.25); max-height: 92vh; overflow-y: auto; }
 .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 .order-info { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: .86rem; color: #475569; line-height: 1.9; font-weight: 600; }
@@ -168,6 +168,16 @@ tbody tr:hover { background: #f0f9ff; }
 textarea { width: 100%; height: 85px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Tajawal'; resize: none; margin-bottom: 14px; font-size: 1rem; }
 .btn-save { background: var(--green); color: #fff; border: none; padding: 12px 20px; border-radius: 10px; cursor: pointer; font-weight: 800; font-family: 'Tajawal'; width: 100%; font-size: 1.05rem; transition: .2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .btn-save:hover { background: #15803d; }
+.al-switch { display: flex; align-items: center; gap: 10px; font-weight: 800; cursor: pointer; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; }
+.al-switch input { width: 20px; height: 20px; accent-color: var(--green); flex-shrink: 0; }
+.al-label { display: block; font-size: .84rem; font-weight: 700; color: #334155; margin-bottom: 6px; }
+.al-field { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Tajawal'; font-size: .95rem; margin-bottom: 8px; background: #fff; }
+input.al-field { direction: ltr; text-align: left; }
+.al-off { opacity: .5; }
+.al-info { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 6px 0 14px; font-size: .85rem; color: #475569; line-height: 1.8; font-weight: 600; }
+.al-msg { min-height: 1.6em; margin-top: 10px; font-weight: 700; text-align: center; font-size: .9rem; }
+.al-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; display: inline-block; }
+.al-dot.on { background: var(--green); } .al-dot.bad { background: var(--red); }
 .btn-save:disabled { background: #94a3b8; cursor: not-allowed; }
 
 @media (max-width: 700px) {
@@ -210,7 +220,7 @@ td.empty::before { content: none; }
 @media print {
 @page { size: A4 landscape; margin: 9mm; }
 html, body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-#appScreen, #commentModal, #lightbox, #addOrderModal, #closeOrderModal, #editOrderModal, #actionsMenu { display: none !important; }
+#appScreen, #commentModal, #lightbox, #addOrderModal, #closeOrderModal, #editOrderModal, #alertsModal, #actionsMenu { display: none !important; }
 #printSheet { display: block !important; direction: rtl; font-family: 'Tajawal', sans-serif; color: #0f172a; }
 #printSheet .ps-head { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 3px solid #1e3a8a; margin-bottom: 10px; }
 #printSheet .ps-head img { height: 64px; object-fit: contain; }
@@ -275,6 +285,7 @@ html, body { background: #fff !important; -webkit-print-color-adjust: exact; pri
 </div>
 <div class="mgr-actions">
 <button class="btn" id="btnAddOrder"><i class="fas fa-plus"></i> إضافة أمر عمل</button>
+<button class="btn" id="btnAlerts"><i class="fas fa-envelope"></i> تنبيهات البريد <span class="al-dot" id="alDot"></span></button>
 <button class="btn" id="btnReload"><i class="fas fa-rotate"></i> تحديث</button>
 <button class="btn btn-brand" onclick="window.print()"><i class="fas fa-print"></i> طباعة كشف الأعطال</button>
 </div>
@@ -423,6 +434,24 @@ html, body { background: #fff !important; -webkit-print-color-adjust: exact; pri
 </div>
 </div>
 
+<div id="alertsModal" role="dialog" aria-modal="true" aria-labelledby="alTitle">
+<div class="modal-content">
+<div class="modal-header"><h3 id="alTitle" style="margin:0; color:var(--primary);">تنبيهات البلاغات بالبريد</h3><button type="button" id="alClose" aria-label="إغلاق" style="border:0; background:none; cursor:pointer; color:var(--red); font-size:1.5rem;"><i class="fas fa-times"></i></button></div>
+<label class="al-switch"><input type="checkbox" id="alOn"> <span>أرسل لي إيميل عند فتح بلاغ عطل جديد في موقعي</span></label>
+<div id="alFields">
+<span class="al-label">البريد الذي يستقبل التنبيهات (حتى 3 عناوين)</span>
+<input type="email" class="al-field" id="alMail1" aria-label="البريد الأول" placeholder="name@example.com" maxlength="254">
+<input type="email" class="al-field" id="alMail2" aria-label="البريد الثاني، اختياري" placeholder="اختياري" maxlength="254">
+<input type="email" class="al-field" id="alMail3" aria-label="البريد الثالث، اختياري" placeholder="اختياري" maxlength="254">
+<label class="al-label" for="alRisk">البلاغات المطلوبة</label>
+<select class="al-field" id="alRisk"><option value="all">كل البلاغات</option><option value="A">الأجهزة عالية الخطورة (A) فقط</option></select>
+</div>
+<div class="al-info" id="alInfo"></div>
+<button class="btn-save" id="alSave"><i class="fas fa-save"></i> حفظ</button>
+<div class="al-msg" id="alMsg" role="status"></div>
+</div>
+</div>
+
 <div id="closeOrderModal">
 <div class="modal-content">
 <div class="modal-header"><h3 style="margin:0; color:var(--primary);">إقفال أمر العمل: <span id="closeOrderId" style="color:var(--accent);"></span></h3><i class="fas fa-times" style="cursor: pointer; color:var(--red); font-size: 1.5rem;" onclick="window.closeCloseModal()"></i></div>
@@ -436,10 +465,10 @@ html, body { background: #fff !important; -webkit-print-color-adjust: exact; pri
 
 <script type="module">
 import { requireRole, logout, db, esc } from "./firebase-init.js";
-import { collection, query, where, getDocs, doc, updateDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 // المدير يرى موقعه فقط (الموقع يُقرأ من حسابه في السيرفر وليس من المتصفح)
-const { profile } = await requireRole(['manager']);
+const { user, profile } = await requireRole(['manager']);
 const currentSite = profile.site;
 
 const IN_PROGRESS = ['Assigned', 'Pending for Approval', 'Approved'];
@@ -1258,6 +1287,69 @@ alert('حدث خطأ أثناء إقفال أمر العمل. تحقق من ال
 btn.disabled = false;
 }
 };
+
+// ===== تنبيهات البلاغات بالبريد: الإعدادات هنا، والإرسال من أداة المزامنة =====
+const alertRef = doc(db, "ticket_alerts", user.uid);
+const EMAIL_RE = /^[^\s@<>,;:"'()\\]+@[^\s@<>,;:"'()\\]+\.[^\s@<>,;:"'()\\]{2,}$/;
+const alMails = ['alMail1', 'alMail2', 'alMail3'].map($);
+let ALERTS = null; // null = لم تُحمَّل بعد
+const alMsg = (t, c) => { $('alMsg').textContent = t; $('alMsg').style.color = c || ''; };
+const alWhen = v => { const d = new Date(v || ''); return isNaN(d.getTime()) ? '' : d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); };
+
+async function loadAlerts() {
+const snap = await getDoc(alertRef);
+ALERTS = snap.exists() ? snap.data() : {};
+const on = ALERTS.enabled === true && !ALERTS.blocked;
+$('alDot').className = 'al-dot' + (on ? (ALERTS.lastError ? ' bad' : ' on') : '');
+}
+function renderAlerts() {
+const a = ALERTS, emails = Array.isArray(a.emails) ? a.emails : [];
+$('alOn').checked = a.enabled === true;
+alMails.forEach((el, i) => { el.value = emails[i] || (i === 0 && !emails.length ? profile.email : ''); });
+$('alRisk').value = a.risk === 'A' ? 'A' : 'all';
+const same = JSON.stringify(a.confirmedFor || []) === JSON.stringify(emails);
+let info = 'يصل التنبيه عادةً خلال ساعة من فتح البلاغ. والبلاغات القديمة لا تُرسل.';
+if (a.blocked) info = 'أوقفت الإدارة هذه التنبيهات لحسابك. تواصل مع الإدارة لإعادة تشغيلها.';
+else if (a.enabled && a.lastError) info = 'تعذر إرسال آخر إيميل. تأكد من صحة البريد، وستُعاد المحاولة تلقائياً.';
+else if (a.enabled && same) info = 'أُرسل إيميل التأكيد: ' + alWhen(a.confirmedAt) + (a.lastSentAt ? ' · آخر تنبيه: ' + alWhen(a.lastSentAt) : '') + '. لو لم يصلك، راجع البريد غير المرغوب (Spam).';
+else if (a.enabled) info = 'سيصلك إيميل تأكيد خلال ساعة. لو لم يصلك، راجع البريد غير المرغوب (Spam).';
+$('alInfo').textContent = info;
+alToggle();
+}
+function alToggle() {
+const on = $('alOn').checked;
+$('alFields').classList.toggle('al-off', !on);
+[...alMails, $('alRisk')].forEach(el => { el.disabled = !on; });
+}
+async function openAlerts() {
+$('alertsModal').style.display = 'flex';
+alMsg('جاري التحميل...'); $('alSave').disabled = true;
+try { await loadAlerts(); renderAlerts(); alMsg(''); $('alSave').disabled = false; $('alOn').focus(); }
+catch (e) { console.error(e); alMsg('تعذر تحميل الإعدادات. حاول مرة أخرى، ولو تكرر الأمر تواصل مع الإدارة.', '#dc2626'); }
+}
+const closeAlerts = () => { $('alertsModal').style.display = 'none'; $('btnAlerts').focus(); };
+async function saveAlerts() {
+const enabled = $('alOn').checked;
+const emails = [...new Set(alMails.map(el => el.value.trim().toLowerCase()).filter(Boolean))];
+const bad = emails.find(m => !EMAIL_RE.test(m));
+if (enabled && !emails.length) { alMsg('اكتب بريداً واحداً على الأقل.', '#dc2626'); alMails[0].focus(); return; }
+if (bad && enabled) { alMsg('البريد غير صحيح: ' + bad, '#dc2626'); return; }
+$('alSave').disabled = true; alMsg('جاري الحفظ...');
+try {
+await setDoc(alertRef, { enabled, emails: emails.filter(m => EMAIL_RE.test(m)), risk: $('alRisk').value, updatedAt: new Date().toISOString() }, { merge: true });
+await loadAlerts().catch(() => {});
+renderAlerts();
+alMsg(enabled ? 'تم الحفظ.' : 'تم إيقاف التنبيهات.', '#15803d');
+} catch (e) { console.error(e); alMsg('تعذر الحفظ. حاول مرة أخرى.', '#dc2626'); }
+$('alSave').disabled = false;
+}
+$('btnAlerts').addEventListener('click', openAlerts);
+$('alClose').addEventListener('click', closeAlerts);
+$('alSave').addEventListener('click', saveAlerts);
+$('alOn').addEventListener('change', alToggle);
+$('alertsModal').addEventListener('click', e => { if (e.target.id === 'alertsModal') closeAlerts(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('alertsModal').style.display === 'flex') closeAlerts(); });
+loadAlerts().catch(e => console.warn('ticket_alerts', e.code || e));
 
 $('btnAddOrder').addEventListener('click', window.openAddOrderModal);
 
