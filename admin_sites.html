@@ -38,6 +38,8 @@ input, select, textarea { font-family: inherit; }
 #statusMsg { font-weight: 800; margin-top: 12px; display: block; }
 .note { background: var(--warn-bg); color: #92400e; padding: 10px 14px; border-radius: 10px; font-size: .85rem; margin-top: 14px; line-height: 1.7; font-weight: 600; }
 .tbl-scroll { overflow-x: auto; }
+.site-warn { display: block; width: fit-content; margin-top: 5px; padding: 4px 9px; border-radius: 7px; background: var(--warn-bg); color: #92400e; font-size: .78rem; font-weight: 700; line-height: 1.6; }
+.site-edit { min-width: 220px; }
 </style>
 </head>
 <body>
@@ -172,6 +174,26 @@ const secondaryAuth = getAuth(secondaryApp);
 function msg(html, color) { statusMsg.innerHTML = `<span style="color:${color}">${html}</span>`; }
 
 let UNIQUE_SITES = [];
+let SITES_COMPLETE = false; // كل المصادر اتحمّلت، فغياب الاسم معناه إنه غير موجود فعلاً
+
+const siteMissing = site => SITES_COMPLETE && !UNIQUE_SITES.includes(site);
+
+// أقرب اسم موجود لاسم مكتوب بخطأ إملائي (أو '' لو مفيش اسم قريب)
+function closestSite(name) {
+const norm = t => String(t || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+const dist = (a, b) => {
+let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+for (let i = 1; i <= a.length; i++) {
+const cur = [i];
+for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+prev = cur;
+}
+return prev[b.length];
+};
+const n = norm(name);
+const best = UNIQUE_SITES.map(x => ({ x, d: dist(n, norm(x)) })).sort((a, b) => a.d - b.d)[0];
+return best && best.d <= Math.max(2, n.length * 0.25) ? best.x : '';
+}
 
 // كل المواقع: من بيانات الصيانة (تصحيحية ووقائية) + الأوامر المفتوحة، حتى يظهر الموقع الذي لا توجد له أوامر معلقة
 async function loadUniqueSitesFromDB() {
@@ -182,6 +204,7 @@ loadMaintenanceRows('ppm').then(d => d.rows),
 getDocs(query(collection(db, "pending_orders"), where("isCompleted", "==", false))).then(s => s.docs.map(d => d.data()))
 ]);
 results.filter(r => r.status === 'rejected').forEach(r => console.error(r.reason));
+SITES_COMPLETE = results.every(r => r.status === 'fulfilled');
 if (results.every(r => r.status === 'rejected')) throw results[0].reason;
 const uniqueSites = new Set();
 results.forEach(r => (r.value || []).forEach(o => { const s = o.site; if (s && s !== 'غير محدد') uniqueSites.add(s); }));
@@ -234,6 +257,13 @@ const pass = document.getElementById('sitePass').value;
 
 if (!site || !email || !pass) { msg('❌ الرجاء اختيار الموقع وإدخال البريد وكلمة المرور', '#dc2626'); return; }
 if (pass.length < 6) { msg('❌ كلمة المرور يجب ألا تقل عن 6 أحرف', '#dc2626'); return; }
+if (siteMissing(site)) {
+const near = closestSite(site);
+if (!confirm('الاسم "' + site + '" غير موجود في بيانات الصيانة، والمدير لن يرى أي بيانات به.' + (near ? '\n\nأقرب اسم موجود: "' + near + '"' : '') + '\n\nموافق = إنشاء الحساب بالاسم المكتوب كما هو\nإلغاء = الرجوع واختيار الاسم من القائمة')) {
+msg('لم يتم إنشاء الحساب. اختر الموقع من القائمة.', '#92400e');
+return;
+}
+}
 
 btnAddSite.disabled = true;
 msg('<i class="fas fa-spinner fa-spin"></i> جاري إنشاء الحساب...', '#0284c7');
@@ -288,13 +318,15 @@ rows.sort((a, b) => String(a.site).localeCompare(String(b.site)));
 rows.forEach(u => {
 const tr = document.createElement('tr');
 tr.innerHTML = `
-<td style="font-weight:700; color:#1e3a8a;">${esc(u.site)}</td>
+<td style="font-weight:700; color:#1e3a8a;"><div class="site-cell">${esc(u.site)}${siteWarnHtml(u.site)}</div></td>
 <td style="direction:ltr; text-align:right;">${esc(u.email)}</td>
 <td><span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:4px; font-size:0.8rem; font-weight:bold;"><i class="fas fa-check"></i> جاهز للدخول</span></td>
 <td><div class="action-btns">
+<button class="btn-edit" data-act="site"><i class="fas fa-pen"></i> تعديل الموقع</button>
 <button class="btn-edit" data-act="reset"><i class="fas fa-envelope"></i> رابط إعادة التعيين</button>
 <button class="btn-delete" data-act="del"><i class="fas fa-trash"></i> إلغاء الصلاحية</button>
 </div></td>`;
+tr.querySelector('[data-act="site"]').addEventListener('click', () => editSite(tr, u));
 tr.querySelector('[data-act="reset"]').addEventListener('click', () => sendReset(u.email));
 tr.querySelector('[data-act="del"]').addEventListener('click', () => revoke(u.id, u.site));
 sitesTableBody.appendChild(tr);
@@ -303,6 +335,40 @@ sitesTableBody.appendChild(tr);
 console.error(e);
 sitesTableBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#dc2626;">خطأ في تحميل قائمة الحسابات.</td></tr>';
 }
+}
+
+function siteWarnHtml(site) {
+if (!siteMissing(site)) return '';
+const near = closestSite(site);
+return '<span class="site-warn"><i class="fas fa-triangle-exclamation"></i> الاسم غير موجود في البيانات، والمدير لا يرى شيئاً' + (near ? '<br>أقرب اسم: ' + esc(near) : '') + '</span>';
+}
+
+// تغيير موقع المدير من القائمة، بدون بريد أو كلمة مرور
+function editSite(tr, u) {
+if (!UNIQUE_SITES.length) { alert('تعذر تحميل قائمة المواقع. حدّث الصفحة وحاول مرة أخرى.'); return; }
+if (tr.querySelector('.site-edit')) return;
+const cell = tr.querySelector('.site-cell');
+const before = cell.innerHTML;
+const current = UNIQUE_SITES.includes(u.site) ? u.site : closestSite(u.site);
+cell.innerHTML = '<select class="form-control site-edit" aria-label="الموقع الجديد"><option value="">-- اختر الموقع --</option>' +
+UNIQUE_SITES.map(x => '<option value="' + esc(x) + '"' + (x === current ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>' +
+'<div class="action-btns" style="margin-top:6px"><button class="btn-edit" data-act="save"><i class="fas fa-check"></i> حفظ</button><button class="btn-delete" data-act="cancel">إلغاء</button></div>';
+const sel = cell.querySelector('select'), save = cell.querySelector('[data-act="save"]');
+sel.focus();
+cell.querySelector('[data-act="cancel"]').addEventListener('click', () => { cell.innerHTML = before; });
+save.addEventListener('click', async () => {
+if (!sel.value) { alert('اختر الموقع أولاً.'); return; }
+if (sel.value === u.site) { cell.innerHTML = before; return; }
+save.disabled = true;
+try {
+await updateDoc(doc(db, "users", u.id), { site: sel.value });
+await loadSitesList();
+} catch (e) {
+console.error(e);
+save.disabled = false;
+alert('تعذر حفظ الموقع، حاول مرة أخرى.');
+}
+});
 }
 
 async function sendReset(email) {
