@@ -81,7 +81,7 @@
 .panel-title small { color: var(--muted); font-weight: 600; font-size: .78rem; }
 .count-pill { background: var(--brand-50); color: var(--brand); font-weight: 800; padding: 2px 10px; border-radius: 999px; font-size: .8rem; margin-inline-start: 6px; }
 .p-active .pi { background: var(--bad) !important; }
-.table-wrap { overflow-x: auto; max-height: 640px; overflow-y: auto; }
+.table-wrap { overflow-x: auto; max-height: max(640px, 82vh); overflow-y: auto; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: right; }
 th { background: var(--surface-2); color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; font-weight: 800; font-size: .76rem; white-space: nowrap; cursor: pointer; user-select: none; }
 th:hover { color: var(--ink); }
@@ -148,7 +148,36 @@ td.col-device { min-width: 170px; }
 .timeline-dot { position: absolute; right: -46px; top: 0; width: 22px; height: 22px; background: #fff; border: 4px solid var(--brand); border-radius: 50%; }
 
 
+/* صف التفاصيل: الأعمدة الثانوية تظهر داخله على الشاشة، وتبقى أعمدة عادية في الطباعة */
+.btn-more { padding: 6px 12px; border-radius: 8px; font-family: inherit; font-weight: 700; font-size: .78rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border: 1px solid var(--line); background: var(--surface); color: var(--brand); }
+.btn-more:hover, .btn-more[aria-expanded="true"] { background: var(--brand-50); }
+.btn-more i { transition: transform .15s; }
+.btn-more[aria-expanded="true"] i { transform: rotate(180deg); }
+.detail-row > td { padding: 0; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.detail-box { padding: 14px 18px; display: grid; gap: 14px; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; }
+.detail-grid span { display: block; font-size: .74rem; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+.detail-grid b { font-size: .86rem; font-weight: 700; overflow-wrap: anywhere; }
+.detail-text { font-size: .86rem; line-height: 1.6; overflow-wrap: anywhere; }
+.detail-text .update-text, .detail-text .admin-note { max-width: none; }
+.detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.main-row .update-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media screen { .col-fail, .col-dept, .col-mfg { display: none; } }
+@media screen and (max-width: 1200px) { .col-tech, .col-info { display: none; } }
+@media screen and (max-width: 900px) {
+.col-status, .col-update { display: none; }
+th, .main-row td { padding-inline: 6px; }
+th { white-space: normal; }
+th .si { display: none; }
+th.sorted .si { display: inline; }
+td.col-device { min-width: 0; overflow-wrap: anywhere; }
+.main-row td.col-site { white-space: normal !important; }
+.btn-more .lbl { display: none; }
+.detail-box { padding: 12px; }
+.detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media print {
+.detail-row { display: none !important; }
 @page { size: landscape; margin: 1cm; }
 body { background: #fff !important; font-size: 10pt; }
 .topbar, .page-head, .filters, .grid-kpi, .charts, .header-actions, .btn-timeline, #printConfigModal, #timelineModal, .panel-tools, .header-actions-col { display: none !important; }
@@ -423,7 +452,7 @@ const COLS = [
 { key: 'tech', label: 'الفني', cls: 'col-tech' },
 { key: 'etaMs', label: 'الجهاز والإصلاح المتوقع', cls: 'col-info' },
 { key: 'lastUpdate', label: 'آخر إفادة / تحديث من الموقع', cls: 'col-update' },
-{ key: null, label: 'الإجراءات', cls: 'header-actions-col p-hide-screen' }
+{ key: null, label: 'التفاصيل', cls: 'header-actions-col p-hide-screen' }
 ];
 
 let MASTER = [];
@@ -599,6 +628,40 @@ return String(x || '').localeCompare(String(y || ''), 'ar') * s.dir;
 // اسم مختصر للموقع داخل الجدول (الاسم الكامل يظهر عند تمرير الماوس)
 function shortSite(s) { return String(s || '-').replace(/^مستشف[ىي]\s+/, '').replace(/\s+العام$/, ''); }
 
+// الصفوف المفتوحة تفاصيلها (تبقى مفتوحة بعد الفرز أو الفلترة)
+const OPEN_ROWS = new Set();
+
+function detailRow(row) {
+const f = (label, v) => '<div><span>' + label + '</span><b>' + esc(v || '-') + '</b></div>';
+const tr = document.createElement('tr');
+tr.className = 'detail-row';
+tr.innerHTML = '<td colspan="12"><div class="detail-box">' +
+'<div class="detail-grid">' +
+f('الموقع', row.site) + f('القسم', row.dept) + f('الجهاز الطبي', row.device) + f('رقم الجهاز', row.controlNo) +
+f('الشركة المصنعة', row.manufacturer) + f('الفني', row.tech) +
+f('تاريخ الفتح', String(row.failDate || row.startDate || '-').substring(0, 16)) + f('الحالة', STATUS_AR[row.status] || row.status) +
+'<div><span>الجهاز والإصلاح المتوقع</span>' + infoCell(row) + '</div>' +
+'</div>' +
+(row.description ? '<div class="detail-text"><b>وصف العطل:</b> ' + esc(row.description) + '</div>' : '') +
+'<div class="detail-text">' + updateHtml(row) + '</div>' +
+'<div class="detail-actions"><button class="btn-timeline"><i class="fas fa-route"></i> المسار</button>' +
+(PROFILE.role === 'admin' ? '<button class="btn-note"><i class="fas fa-comment-medical"></i> ملاحظة</button>' +
+'<button class="btn-hide' + (row.hiddenFromViewer ? ' is-hidden' : '') + '"><i class="fas ' + (row.hiddenFromViewer ? 'fa-eye' : 'fa-eye-slash') + '"></i> ' + (row.hiddenFromViewer ? 'إظهار للعرض' : 'إخفاء عن العرض') + '</button>' : '') +
+'</div></div></td>';
+tr.querySelector('.btn-timeline').addEventListener('click', () => window.showTimeline(row.id));
+const noteBtn = tr.querySelector('.btn-note');
+if (noteBtn) noteBtn.addEventListener('click', () => window.openNote(row));
+const hideBtn = tr.querySelector('.btn-hide');
+if (hideBtn) hideBtn.addEventListener('click', () => window.toggleHideFromViewer(row._docId, !row.hiddenFromViewer));
+return tr;
+}
+
+function updateHtml(row) {
+return adminNoteHtml(row) + (row.lastComment
+? '<span class="update-text">' + esc(row.lastComment.text) + '</span><span class="update-date"><i class="far fa-clock"></i> ' + esc(fmtTs(row.lastComment)) + (row.comments.length - row.adminNotes.length > 1 ? ' · ' + (row.comments.length - row.adminNotes.length) + ' ردود' : '') + (row.lastComment.imgs && row.lastComment.imgs.length ? ' · 📎 ' + row.lastComment.imgs.length : '') + '</span>'
+: '<span class="no-update"><i class="fas fa-exclamation-triangle"></i> بانتظار الإفادة</span>');
+}
+
 function renderTable(n) {
 renderHead(n);
 const tbody = $('body' + n);
@@ -629,19 +692,18 @@ tr.innerHTML =
 '<td class="col-device" title="' + esc(device) + '">' + esc(shortDev) + '</td>' +
 '<td class="col-tech">' + esc(row.tech || '-') + '</td>' +
 '<td class="col-info">' + infoCell(row) + '</td>' +
-'<td class="col-update">' + adminNoteHtml(row) + (row.lastComment
-? '<span class="update-text">' + esc(row.lastComment.text) + '</span><span class="update-date"><i class="far fa-clock"></i> ' + esc(fmtTs(row.lastComment)) + (row.comments.length - row.adminNotes.length > 1 ? ' · ' + (row.comments.length - row.adminNotes.length) + ' ردود' : '') + (row.lastComment.imgs && row.lastComment.imgs.length ? ' · 📎 ' + row.lastComment.imgs.length : '') + '</span>'
-: '<span class="no-update"><i class="fas fa-exclamation-triangle"></i> بانتظار الإفادة</span>') + '</td>' +
-'<td class="header-actions-col"><button class="btn-timeline"><i class="fas fa-route"></i> المسار</button>' +
-(PROFILE.role === 'admin' ? '<br><button class="btn-note"><i class="fas fa-comment-medical"></i> ملاحظة</button>' : '') +
-(PROFILE.role === 'admin' ? '<br><button class="btn-hide' + (row.hiddenFromViewer ? ' is-hidden' : '') + '"><i class="fas ' + (row.hiddenFromViewer ? 'fa-eye' : 'fa-eye-slash') + '"></i> ' + (row.hiddenFromViewer ? 'إظهار للعرض' : 'إخفاء عن العرض') + '</button>' : '') +
-'</td>';
-tr.querySelector('.btn-timeline').addEventListener('click', () => window.showTimeline(row.id));
-const noteBtn = tr.querySelector('.btn-note');
-if (noteBtn) noteBtn.addEventListener('click', () => window.openNote(row));
-const hideBtn = tr.querySelector('.btn-hide');
-if (hideBtn) hideBtn.addEventListener('click', () => window.toggleHideFromViewer(row._docId, !row.hiddenFromViewer));
+'<td class="col-update">' + updateHtml(row) + '</td>' +
+'<td class="header-actions-col"><button class="btn-more" aria-label="تفاصيل الأمر ' + esc(row.id) + '"><span class="lbl">التفاصيل</span> <i class="fas fa-chevron-down"></i></button></td>';
 tbody.appendChild(tr);
+const btn = tr.querySelector('.btn-more');
+let detail = null;
+const toggle = open => {
+btn.setAttribute('aria-expanded', String(open));
+if (open) { detail = detailRow(row); tr.after(detail); OPEN_ROWS.add(row._docId); }
+else { if (detail) detail.remove(); detail = null; OPEN_ROWS.delete(row._docId); }
+};
+btn.addEventListener('click', () => toggle(!detail));
+toggle(OPEN_ROWS.has(row._docId));
 });
 }
 
