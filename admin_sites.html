@@ -156,6 +156,7 @@ import { requireRole, db, esc, firebaseConfig, resetPassword } from "./firebase-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { collection, getDocs, setDoc, updateDoc, deleteDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { loadMaintenanceRows } from "./data-loader.js";
 
 await requireRole(['admin']);
 
@@ -172,18 +173,24 @@ function msg(html, color) { statusMsg.innerHTML = `<span style="color:${color}">
 
 let UNIQUE_SITES = [];
 
+// كل المواقع: من بيانات الصيانة (تصحيحية ووقائية) + الأوامر المفتوحة، حتى يظهر الموقع الذي لا توجد له أوامر معلقة
 async function loadUniqueSitesFromDB() {
 try {
-const q = query(collection(db, "pending_orders"), where("isCompleted", "==", false));
-const snap = await getDocs(q);
+const results = await Promise.allSettled([
+loadMaintenanceRows('cm').then(d => d.rows),
+loadMaintenanceRows('ppm').then(d => d.rows),
+getDocs(query(collection(db, "pending_orders"), where("isCompleted", "==", false))).then(s => s.docs.map(d => d.data()))
+]);
+results.filter(r => r.status === 'rejected').forEach(r => console.error(r.reason));
+if (results.every(r => r.status === 'rejected')) throw results[0].reason;
 const uniqueSites = new Set();
-snap.forEach(d => { const s = d.data().site; if (s) uniqueSites.add(s); });
-UNIQUE_SITES = [...uniqueSites].sort();
+results.forEach(r => (r.value || []).forEach(o => { const s = o.site; if (s && s !== 'غير محدد') uniqueSites.add(s); }));
+UNIQUE_SITES = [...uniqueSites].sort((a, b) => a.localeCompare(b, 'ar'));
 
 siteNameSelect.innerHTML = '';
 const optDefault = document.createElement('option');
 optDefault.value = '';
-optDefault.textContent = uniqueSites.size === 0 ? '⚠️ لا توجد أوامر مفتوحة بالسيرفر لاستخراج المواقع' : '-- اختر المستشفى/الموقع --';
+optDefault.textContent = uniqueSites.size === 0 ? '⚠️ لا توجد بيانات بالسيرفر لاستخراج المواقع' : '-- اختر المستشفى/الموقع --';
 siteNameSelect.appendChild(optDefault);
 
 const optNew = document.createElement('option');
@@ -191,7 +198,7 @@ optNew.value = '__new__';
 optNew.textContent = '+ إدخال اسم موقع جديد يدوياً';
 siteNameSelect.appendChild(optNew);
 
-[...uniqueSites].sort().forEach(site => {
+UNIQUE_SITES.forEach(site => {
 const o = document.createElement('option');
 o.value = site; o.textContent = site;
 siteNameSelect.appendChild(o);
