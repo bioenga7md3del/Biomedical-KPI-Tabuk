@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رفع ملف الأجهزة - لوحة الإدارة</title>
+<style>html { visibility: hidden; }</style>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="theme.css" rel="stylesheet">
+<style>
+.drop { display: block; border: 2px dashed var(--line); border-radius: var(--radius); padding: 28px 18px; text-align: center; cursor: pointer; color: var(--muted); font-weight: 700; }
+.drop:hover, .drop.over, .drop:focus-within { border-color: var(--brand-600); background: var(--brand-50); color: var(--brand); }
+.drop i { font-size: 1.8rem; margin-bottom: 8px; }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.note { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: .88rem; line-height: 1.7; }
+.note:empty { display: none; }
+.note.load { background: var(--info-bg); color: var(--info); } .note.ok { background: var(--good-bg); color: var(--good); }
+.note.err { background: var(--bad-bg); color: var(--bad); } .note.warn { background: var(--warn-bg); color: var(--warn); }
+.go-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html">
+      <img src="TabukCluster.jpeg" alt="شعار تجمع تبوك الصحي" onerror="this.style.display='none'"/>
+      <div class="brand-t"><b>لوحة الإدارة</b><span>الإدارة الهندسية - الأجهزة الطبية</span></div>
+    </a>
+    <nav class="nav">
+      <a href="admin.html"><i class="fas fa-server"></i> الرئيسية</a>
+      <a href="admin_sites.html"><i class="fas fa-users-gear"></i> الحسابات</a>
+      <a href="admin_rooms.html"><i class="fas fa-door-open"></i> غرف المتابعة</a>
+      <a href="weekly_report.html"><i class="fas fa-chart-line"></i> التقرير الأسبوعي</a>
+      <a href="index.html"><i class="fas fa-arrow-up-right-from-square"></i> الموقع</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn btn-ghost-bad" id="btnLogout" title="تسجيل الخروج"><i class="fas fa-right-from-bracket"></i> <span class="lbl">خروج</span></button>
+    </div>
+  </div>
+</header>
+<script type="module">
+import { logout } from "./firebase-init.js";
+document.getElementById('btnLogout').addEventListener('click', logout);
+</script>
+
+<main class="page">
+  <div class="page-head">
+    <div><h1>رفع ملف الأجهزة</h1><p id="cur">جاري التحقق من النسخة الحالية...</p></div>
+    <div class="head-actions"><a class="btn" href="devices.html"><i class="fas fa-stethoscope"></i> فتح صفحة الأجهزة</a></div>
+  </div>
+  <div class="card card-pad">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".xlsx">
+      <i class="fas fa-file-excel"></i><div>اختر ملف «تصنيف الأجهزة الطبية» أو اسحبه هنا</div>
+      <small>بصيغة xlsx وبنفس أوراق الملف: تصنيف الأجهزة، درجات الأصناف، دليل التصنيف</small>
+    </label>
+    <div class="note" id="note" role="status"></div>
+    <div id="preview" style="display:none">
+      <div class="note warn" id="warn"></div>
+      <div class="section"><h2>مراجعة قبل الرفع</h2><p id="sum"></p></div>
+      <div class="tbl-wrap" id="tbl"></div>
+      <div class="go-row"><button class="btn btn-brand" id="go"><i class="fas fa-cloud-arrow-up"></i> رفع واستبدال النسخة الحالية</button><button class="btn" id="cancel">إلغاء</button></div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { requireRole } from "./firebase-init.js";
+import { readWorkbook, parseSheets, uploadDevices, getDevicesMeta } from "./devices-data.js";
+import { fmtInt, esc } from "./kpi.js";
+await requireRole(['admin']);
+const $ = id => document.getElementById(id);
+let META = null, PARSED = null, NAME = '', BUSY = false;
+const note = (t, c = '', icon = '') => { $('note').className = 'note ' + c; $('note').innerHTML = t ? (icon ? '<i class="fas ' + icon + '"></i> ' : '') + esc(t) : ''; };
+
+async function current() {
+  try {
+    META = await getDevicesMeta();
+    $('cur').textContent = META ? 'النسخة الحالية: ' + fmtInt(META.total) + ' جهاز، رُفعت ' + new Date(META.updatedAt).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }) + ' (' + META.fileName + ')' : 'لم يُرفع ملف بعد.';
+    return true;
+  } catch (e) { console.error(e); $('cur').textContent = 'تعذر قراءة النسخة الحالية. تأكد من نشر قاعدة الأجهزة في Firestore.'; return false; }
+}
+
+async function pick(file) {
+  if (!file || BUSY) return;
+  $('preview').style.display = 'none'; PARSED = null;
+  if (!/\.xlsx$/i.test(file.name)) { note('الملف لازم يكون بصيغة xlsx.', 'err'); return; }
+  BUSY = true; note('جاري قراءة الملف، وقد يستغرق ذلك دقيقة...', 'load', 'fa-circle-notch fa-spin');
+  try {
+    PARSED = parseSheets(await readWorkbook(file)); NAME = file.name;
+    const old = new Map((META ? META.sites : []).map(s => [s.site, s.count]));
+    const rows = [...PARSED.sites].map(([s, r]) => [s, r.length, old.get(s)]).sort((a, b) => b[1] - a[1]);
+    const w = PARSED.warnings.slice();
+    const gone = [...old.keys()].filter(s => !PARSED.sites.has(s));
+    if (gone.length) w.push('مواقع في النسخة الحالية وغير موجودة في الملف الجديد: ' + gone.join('، '));
+    if (META && PARSED.total < META.total * .8) w.push('عدد الأجهزة أقل من النسخة الحالية بأكثر من 20%.');
+    $('warn').innerHTML = w.map(x => '<div>' + esc(x) + '</div>').join('');
+    $('sum').textContent = fmtInt(PARSED.total) + ' جهاز في ' + PARSED.sites.size + ' موقع، و' + fmtInt(PARSED.catalog.length) + ' صنف';
+    $('tbl').innerHTML = '<table class="tbl"><thead><tr><th>الموقع</th><th class="n">في الملف</th><th class="n">النسخة الحالية</th><th class="n">الفرق</th></tr></thead><tbody>' +
+      rows.map(([s, n, o]) => '<tr><td class="strong">' + esc(s) + '</td><td class="n">' + fmtInt(n) + '</td><td class="n">' + (o == null ? '–' : fmtInt(o)) + '</td><td class="n"><span class="num">' + (o == null ? '–' : (n > o ? '+' : '') + (n - o)) + '</span></td></tr>').join('') + '</tbody></table>';
+    note(''); $('preview').style.display = '';
+  } catch (e) { console.error(e); note(e.message || 'تعذر قراءة الملف.', 'err'); }
+  BUSY = false; $('file').value = '';
+}
+
+$('file').addEventListener('change', e => pick(e.target.files[0]));
+['dragover', 'dragleave', 'drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.toggle('over', t === 'dragover'); if (t === 'drop') pick(e.dataTransfer.files[0]); }));
+$('cancel').addEventListener('click', () => { if (BUSY) return; PARSED = null; $('preview').style.display = 'none'; note(''); });
+$('go').addEventListener('click', async () => {
+  if (!PARSED || BUSY) return;
+  BUSY = true; $('go').disabled = true;
+  try {
+    await uploadDevices(PARSED, NAME, (n, t) => note('جاري الرفع: ' + n + ' من ' + t, 'load', 'fa-circle-notch fa-spin'));
+    PARSED = null; $('preview').style.display = 'none';
+    await current();
+    note('تم الرفع. صفحة الأجهزة تعرض النسخة الجديدة الآن.', 'ok', 'fa-circle-check');
+  } catch (e) {
+    console.error(e);
+    note(e.code === 'permission-denied' ? 'تعذر الرفع: قاعدة الأجهزة لم تُنشر بعد في Firestore.' : 'تعذر الرفع، والنسخة الحالية لم تتغير. حاول مرة أخرى.', 'err');
+  }
+  BUSY = false; $('go').disabled = false;
+});
+window.addEventListener('beforeunload', e => { if (BUSY) e.preventDefault(); });
+current();
+</script>
+</body>
+</html>

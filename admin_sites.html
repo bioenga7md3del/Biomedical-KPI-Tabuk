@@ -160,6 +160,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebas
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { collection, getDocs, setDoc, updateDoc, deleteDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { loadMaintenanceRows } from "./data-loader.js";
+import { getDevicesMeta } from "./devices-data.js";
 
 await requireRole(['admin']);
 
@@ -175,6 +176,7 @@ const secondaryAuth = getAuth(secondaryApp);
 function msg(html, color) { statusMsg.innerHTML = `<span style="color:${color}">${html}</span>`; }
 
 let UNIQUE_SITES = [];
+let DEVICE_ONLY = new Set(); // مواقع لها أجهزة في ملف التصنيف وليس لها أوامر عمل في المنصة
 let SITES_COMPLETE = false; // كل المصادر اتحمّلت، فغياب الاسم معناه إنه غير موجود فعلاً
 
 const siteMissing = site => SITES_COMPLETE && !UNIQUE_SITES.includes(site);
@@ -209,6 +211,8 @@ SITES_COMPLETE = results.every(r => r.status === 'fulfilled');
 if (results.every(r => r.status === 'rejected')) throw results[0].reason;
 const uniqueSites = new Set();
 results.forEach(r => (r.value || []).forEach(o => { const s = o.site; if (s && s !== 'غير محدد') uniqueSites.add(s); }));
+try { const m = await getDevicesMeta(); DEVICE_ONLY = new Set((m ? m.sites : []).map(s => s.site).filter(s => !uniqueSites.has(s))); } catch (e) { console.warn('devices meta', e.code || e); }
+DEVICE_ONLY.forEach(s => uniqueSites.add(s));
 UNIQUE_SITES = [...uniqueSites].sort((a, b) => a.localeCompare(b, 'ar'));
 
 siteNameSelect.innerHTML = '';
@@ -362,6 +366,7 @@ catch (e) { console.error(e); btn.disabled = false; alert('تعذر حفظ ال�
 }
 
 function siteWarnHtml(site) {
+if (DEVICE_ONLY.has(site)) return '<span class="site-warn"><i class="fas fa-circle-info"></i> يرى صفحة الأجهزة فقط، ولا توجد أوامر عمل لموقعه في المنصة</span>';
 if (!siteMissing(site)) return '';
 const near = closestSite(site);
 return '<span class="site-warn"><i class="fas fa-triangle-exclamation"></i> الاسم غير موجود في البيانات، والمدير لا يرى شيئاً' + (near ? '<br>أقرب اسم: ' + esc(near) : '') + '</span>';

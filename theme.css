@@ -167,8 +167,8 @@ table.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size
 
 /* ---------- الاستجابة للشاشات ---------- */
 /* القائمة العلوية تبقى في سطر واحد على شاشات اللابتوب */
-@media (max-width: 1400px) { .nav a i { display: none; } }
-@media (max-width: 1250px) { .brand-t { display: none; } }
+@media (max-width: 1480px) { .nav a i { display: none; } }
+@media (max-width: 1340px) { .brand-t { display: none; } }
 @media (max-width: 1100px) {
   .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
