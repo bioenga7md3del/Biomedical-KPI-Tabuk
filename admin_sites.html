@@ -68,7 +68,7 @@ document.getElementById('btnLogout').addEventListener('click', logout);
 </script>
 
 <main class="page">
-<div class="page-head"><div><h1>الحسابات</h1><p>حسابات مديري المواقع وحسابات المشاهدة</p></div></div>
+<div class="page-head"><div><h1>الحسابات</h1><p>حسابات مديري المواقع والتجهيزات وحسابات المشاهدة</p></div></div>
 
 <div class="card">
 <h1>إضافة حساب مدير موقع</h1>
@@ -152,13 +152,30 @@ document.getElementById('btnLogout').addEventListener('click', logout);
 </tbody>
 </table></div>
 </div>
+
+<div class="card">
+<h2 style="margin-top:0;"><i class="fas fa-stethoscope" style="color:#1e3a8a"></i> حسابات التجهيزات (صفحة الأجهزة فقط)</h2>
+<p style="color:#64748b;">الحساب يفتح على صفحة الأجهزة مباشرة، ولا يرى البلاغات أو أوامر العمل أو أي صفحة أخرى.</p>
+<div class="add-form">
+<div class="form-group"><label for="devName">الاسم</label><input type="text" id="devName" class="form-control" maxlength="80" placeholder="مثال: قسم التجهيزات"></div>
+<div class="form-group"><label for="devEmail">البريد الإلكتروني</label><input type="email" id="devEmail" class="form-control" placeholder="name@example.com" style="direction:ltr; text-align:left;"></div>
+<div class="form-group"><label for="devPass">كلمة مرور مبدئية (6 أحرف على الأقل)</label><input type="text" id="devPass" class="form-control" autocomplete="off" style="direction:ltr; text-align:left;"></div>
+<div class="form-group"><label for="devSite">أجهزة</label><select id="devSite" class="form-control"><option value="ALL">كل المواقع</option></select></div>
+<button class="btn-add" id="btnAddDev"><i class="fas fa-user-plus"></i> إنشاء الحساب</button>
+</div>
+<div id="devMsg" role="status" style="font-weight:700; margin:8px 0;"></div>
+<div class="tbl-scroll"><table>
+<thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الأجهزة المسموحة</th><th>إجراءات</th></tr></thead>
+<tbody id="devBody"><tr><td colspan="4" style="text-align:center;"><i class="fas fa-spinner fa-spin"></i> جاري تحميل البيانات...</td></tr></tbody>
+</table></div>
+</div>
 </main>
 
 <script type="module">
 import { requireRole, db, esc, firebaseConfig, resetPassword } from "./firebase-init.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { collection, getDocs, setDoc, updateDoc, deleteDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { collection, getDocs, getDoc, setDoc, updateDoc, deleteDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { loadMaintenanceRows } from "./data-loader.js";
 import { getDevicesMeta } from "./devices-data.js";
 
@@ -551,7 +568,61 @@ alert('حدث خطأ!');
 }
 }
 
+// ===== حسابات التجهيزات (devices): صفحة الأجهزة فقط =====
+const devMsg = (t, c) => { const e = document.getElementById('devMsg'); e.textContent = t; e.style.color = c; };
+document.getElementById('btnAddDev').addEventListener('click', async (ev) => {
+const btn = ev.currentTarget, val = id => document.getElementById(id).value.trim();
+const name = val('devName'), email = val('devEmail').toLowerCase(), pass = document.getElementById('devPass').value, site = document.getElementById('devSite').value;
+if (!name || !email || !pass) { devMsg('اكتب الاسم والبريد وكلمة المرور.', '#dc2626'); return; }
+if (pass.length < 6) { devMsg('كلمة المرور يجب ألا تقل عن 6 أحرف.', '#dc2626'); return; }
+btn.disabled = true; devMsg('جاري إنشاء الحساب...', '#0284c7');
+try {
+let cred;
+try { cred = await createUserWithEmailAndPassword(secondaryAuth, email, pass); }
+catch (err) {
+// بريد له حساب سابق: نعيد استخدامه فقط لو كلمة المرور صحيحة وليس له صلاحية حالية
+if (err.code !== 'auth/email-already-in-use') throw err;
+try { cred = await signInWithEmailAndPassword(secondaryAuth, email, pass); } catch (e2) { throw err; }
+if ((await getDoc(doc(db, "users", cred.user.uid))).exists()) { const x = new Error('has-role'); x.code = 'app/has-role'; throw x; }
+}
+await setDoc(doc(db, "users", cred.user.uid), { role: 'devices', name, email, sites: site === 'ALL' ? 'ALL' : [site], createdAt: new Date().toISOString() });
+['devName', 'devEmail', 'devPass'].forEach(id => { document.getElementById(id).value = ''; });
+document.getElementById('devSite').value = 'ALL';
+devMsg('تم إنشاء الحساب. سلّم صاحبه البريد وكلمة المرور المبدئية.', '#16a34a');
+loadDevAccounts();
+} catch (e) {
+console.error(e);
+devMsg({ 'app/has-role': 'هذا البريد له حساب مفعّل بالفعل. ألغِ صلاحيته أولاً أو استخدم بريداً آخر.', 'auth/email-already-in-use': 'هذا البريد له حساب سابق بكلمة مرور مختلفة. اكتب كلمة مروره القديمة أو استخدم بريداً آخر.',
+'auth/invalid-email': 'صيغة البريد غير صحيحة.', 'auth/weak-password': 'كلمة المرور ضعيفة.' }[e.code] || 'تعذر إنشاء الحساب، حاول مرة أخرى.', '#dc2626');
+}
+await signOut(secondaryAuth).catch(() => {});
+btn.disabled = false;
+});
+
+async function loadDevAccounts() {
+const body = document.getElementById('devBody');
+const line = (t, c) => { body.innerHTML = '<tr><td colspan="4" style="text-align:center; color:' + c + ';">' + t + '</td></tr>'; };
+try {
+const snap = await getDocs(query(collection(db, "users"), where("role", "==", "devices")));
+if (snap.empty) { line('لا توجد حسابات تجهيزات حالياً.', '#64748b'); return; }
+body.innerHTML = '';
+snap.forEach(d => {
+const u = d.data(), tr = document.createElement('tr');
+tr.innerHTML = '<td style="font-weight:700;">' + esc(u.name || '-') + '</td><td style="direction:ltr; text-align:right;">' + esc(u.email) + '</td><td>' + (u.sites === 'ALL' ? 'كل المواقع' : esc((u.sites || []).join('، '))) + '</td>' +
+'<td><div class="action-btns"><button class="btn-edit" data-act="reset"><i class="fas fa-envelope"></i> رابط إعادة التعيين</button><button class="btn-delete" data-act="del"><i class="fas fa-trash"></i> إلغاء الصلاحية</button></div></td>';
+tr.querySelector('[data-act="reset"]').addEventListener('click', () => sendReset(u.email));
+tr.querySelector('[data-act="del"]').addEventListener('click', async () => {
+if (!confirm('إلغاء صلاحية "' + u.email + '"؟ لن يقدر يدخل مرة أخرى.')) return;
+try { await deleteDoc(doc(db, "users", d.id)); loadDevAccounts(); } catch (e) { console.error(e); alert('تعذر إلغاء الصلاحية، حاول مرة أخرى.'); }
+});
+body.appendChild(tr);
+});
+} catch (e) { console.error(e); line('خطأ في تحميل الحسابات.', '#dc2626'); }
+}
+
+loadDevAccounts();
 await loadUniqueSitesFromDB();
+UNIQUE_SITES.forEach(s => document.getElementById('devSite').add(new Option(s, s)));
 loadSitesList();
 loadViewerRequests();
 loadViewerActive();

@@ -47,6 +47,10 @@ export async function getProfile(user) {
       if (d.role === "manager" && d.site) {
         return { role: "manager", site: d.site, email: user.email };
       }
+      // حساب التجهيزات: صفحة الأجهزة فقط
+      if (d.role === "devices") {
+        return { role: "devices", sites: d.sites || [], email: user.email };
+      }
       // حساب "مُشاهد" (يدخل بس على صفحة الأوامر المعلقة) - لازم يكون موافَق عليه من الأدمن
       if (d.role === "viewer" && d.status === "approved") {
         return { role: "viewer", sites: d.sites || [], email: user.email };
@@ -110,6 +114,11 @@ export function lockSiteSelect(sel, profile) {
 export async function requireRole(roles) {
   const user = await currentUser();
   const profile = await getProfile(user);
+  // حساب التجهيزات في أي صفحة أخرى يرجع لصفحة الأجهزة
+  if (profile && profile.role === "devices" && !roles.includes("devices")) {
+    location.replace("devices.html");
+    return new Promise(() => {});
+  }
   if (!profile || !roles.includes(profile.role)) {
     const page = location.pathname.split("/").pop() || "index.html";
     location.replace("index.html?login=1&next=" + encodeURIComponent(page));
