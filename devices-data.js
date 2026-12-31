@@ -142,6 +142,21 @@ export async function uploadDevices(parsed, fileName, onStep = () => {}) {
   if (old) await Promise.all([old.ref, ...old.sites.flatMap(s => s.ids)].map(id => deleteDoc(doc(db, COL, id)).catch(e => console.warn('old device doc', id, e.code))));
 }
 
+// حقائق التقييم لكل جهاز (تكتبها أداة المزامنة يومياً). يرجع null لو لم تُحسب بعد أو تعذرت قراءتها
+export async function loadFacts(profile) {
+  const scope = siteScope(profile);
+  try {
+    const m = await getDoc(doc(db, COL, 'facts_meta'));
+    if (!m.exists()) return null;
+    const meta = m.data(), bySite = new Map();
+    await Promise.all(meta.sites.filter(s => !scope || scope.has(s.site)).map(async s => {
+      const d = await getDoc(doc(db, COL, s.id));
+      if (d.exists()) bySite.set(s.site, new Map((await gunzip(d.data().z.toUint8Array())).map(r => [r[0], r])));
+    }));
+    return { asOf: meta.asOf, bySite };
+  } catch (e) { if (e.code !== 'permission-denied') console.error(e); return null; }
+}
+
 const blank = v => /^(null|n\/?a|0+|-+|\.+)$/i.test(v) ? '' : v;
 
 // يرجع null لو لم يُرفع ملف بعد

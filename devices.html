@@ -40,12 +40,21 @@ button.kpi.on { border-color: var(--k); box-shadow: 0 0 0 2px var(--k); }
 .detail-grid div > span { display: block; font-size: .74rem; color: var(--muted); font-weight: 700; }
 .detail-grid b { font-weight: 700; overflow-wrap: anywhere; }
 .detail-row h4 { margin: 16px 0 6px; font-size: .88rem; }
+.detail-row h4:first-child { margin-top: 0; }
 .wo { display: flex; gap: 4px 14px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--line); font-size: .84rem; font-weight: 600; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px; font-weight: 700; color: var(--muted); font-size: .85rem; }
 .pager button:disabled { opacity: .4; cursor: default; }
 #tMatrix th { white-space: normal; min-width: 62px; line-height: 1.35; vertical-align: bottom; }
 #tMatrix .tot td { background: var(--brand-50) !important; font-weight: 800; position: sticky; bottom: 0; }
 .z { color: var(--faint); }
+.tag-ok { background: var(--good-bg); color: var(--good); }
+.g-5 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.score { display: inline-block; min-width: 38px; text-align: center; border-radius: 8px; padding: 3px 7px; font-weight: 800; color: #fff; }
+.parts { display: grid; gap: 7px; max-width: 760px; }
+.part { display: grid; grid-template-columns: 190px 1fr 92px; gap: 10px; align-items: center; font-size: .84rem; font-weight: 600; }
+.part .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; } .part .bar i { display: block; height: 100%; background: var(--brand); }
+.how { margin: 0 0 14px; } .how summary { cursor: pointer; padding: 12px 18px; font-weight: 800; } .how div { padding: 0 18px 14px; line-height: 1.9; font-size: .88rem; }
+@media (max-width: 720px) { .part { grid-template-columns: 1fr 74px; } .part .bar { grid-column: 1 / -1; order: 3; } }
 .guide h4 { margin: 18px 0 8px; font-size: .95rem; color: var(--brand); }
 .guide td { white-space: normal; }
 @media (max-width: 1100px) { .lo { display: none; } }
@@ -121,10 +130,20 @@ button.kpi.on { border-color: var(--k); box-shadow: 0 0 0 2px var(--k); }
 
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="list" aria-selected="true"><i class="fas fa-table-list"></i> قائمة الأجهزة</button>
+      <button role="tab" data-tab="eval" id="tabEval" aria-selected="false" style="display:none"><i class="fas fa-gauge-high"></i> التقييم</button>
       <button role="tab" data-tab="matrix" aria-selected="false"><i class="fas fa-table-cells"></i> الأصناف والمواقع</button>
       <button role="tab" data-tab="guide" aria-selected="false"><i class="fas fa-book"></i> الدرجات ودليل التصنيف</button>
     </div>
     <div class="card" id="p-list"><div class="card-h"><div><h3>قائمة الأجهزة</h3><small id="listSub"></small></div></div><div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tList"></div><div class="pager" id="pager"></div></div></div>
+    <div id="p-eval" hidden>
+      <div class="grid g-5" id="evKpis"></div>
+      <details class="card how" style="margin-top:14px"><summary><i class="fas fa-circle-info" style="color:var(--brand)"></i> طريقة حساب التقييم</summary><div id="evHow"></div></details>
+      <div class="grid g-2" style="margin-bottom:14px">
+        <div class="card"><div class="card-h"><div><h3>التقييم حسب الموقع</h3><small>الأجهزة التي تحتاج تدخل أو متابعة</small></div></div><div class="card-b"><div class="chart"><canvas id="chEvSite"></canvas></div></div></div>
+        <div class="card"><div class="card-h"><div><h3>أكثر الأصناف احتياجاً للتدخل</h3><small>مرشح للإحلال أو أولوية عالية، أعلى 10 أصناف</small></div></div><div class="card-b"><div class="chart"><canvas id="chEvType"></canvas></div></div></div>
+      </div>
+      <div class="card"><div class="card-h"><div><h3>الأجهزة حسب الأولوية</h3><small id="evSub"></small></div></div><div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tEval"></div><div class="pager" id="evPager"></div></div></div>
+    </div>
     <div class="card" id="p-matrix" hidden><div class="card-h"><div><h3>عدد كل صنف في كل موقع</h3><small id="matSub"></small></div></div><div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tMatrix"></div></div></div>
     <div id="p-guide" hidden>
       <div class="card"><div class="card-h"><div><h3>درجات الأصناف</h3><small>درجات A وB وC لكل صنف ومصدرها، للأصناف الظاهرة بعد الفلاتر</small></div></div><div class="card-b" style="padding-inline:0;padding-bottom:0"><div class="tbl-wrap" id="tGrades"></div></div></div>
@@ -137,7 +156,8 @@ button.kpi.on { border-color: var(--k); box-shadow: 0 0 0 2px var(--k); }
 
 <script type="module">
 import { requireRole, logout, siteScope, showScopeBar, ALL_ROLES } from "./firebase-init.js";
-import { loadDevices } from "./devices-data.js";
+import { loadDevices, loadFacts } from "./devices-data.js";
+import { scoreDevice, readFact, EVAL, PARTS, WEIGHTS, LIMITS, BANDS, MIN_REPLACE_AGE } from "./device-score.js";
 import { loadMaintenanceRows } from "./data-loader.js";
 import { normCtrl } from "./services.js";
 import { normCm, STAGE_LABEL, fmtInt, fmtPct, pct, esc, shortSite, chartDefaults, COLORS } from "./kpi.js";
@@ -155,9 +175,9 @@ showScopeBar(PROFILE);
 const $ = id => document.getElementById(id);
 const COLL = new Intl.Collator('ar', { numeric: true });
 const PAGE = 100, PRINT_MAX = 500;
-let DATA = null, ROWS = [], TAB = 'list', PAGE_NO = 0, FAULTS = null;
+let DATA = null, ROWS = [], TAB = 'list', PAGE_NO = 0, FAULTS = null, FACTS = null;
 const F = {}, charts = {};
-const SORT = { list: { key: 'site', dir: 1 }, matrix: { key: 'total', dir: -1 }, grades: { key: 'n', dir: -1 } };
+const SORT = { list: { key: 'site', dir: 1 }, eval: { key: 'score', dir: -1 }, matrix: { key: 'total', dir: -1 }, grades: { key: 'n', dir: -1 } };
 
 const CLS = { 'عالي الخطورة (HR)': ['tag-hr', '#b91c1c'], 'برنامج AEM': ['tag-aem', '#2563eb'], 'معفى من AEM (AEM-E)': ['tag-ex', '#6d28d9'], 'صيانة تصحيحية فقط': ['tag-cm', '#94a3b8'] };
 const clsOrder = Object.keys(CLS);
@@ -188,7 +208,8 @@ function stop(html, badge) { setBadge('err', 'fa-triangle-exclamation', badge); 
 async function init() {
   const admin = PROFILE.role === 'admin';
   if (admin) $('btnUp').style.display = '';
-  try { DATA = await loadDevices(PROFILE); }
+  const factsReady = loadFacts(PROFILE);
+  try { DATA = await loadDevices(PROFILE); FACTS = await factsReady; }
   catch (e) {
     console.error(e);
     stop(e.code === 'permission-denied'
@@ -199,6 +220,7 @@ async function init() {
   if (!DATA) { stop('<i class="fas fa-box-open"></i><div>لم يُرفع ملف الأجهزة بعد.' + (admin ? ' <a href="admin_devices.html" style="color:var(--brand-600);font-weight:800">ارفع الملف</a>' : '') + '</div>', 'لا توجد بيانات'); return; }
   if (!DATA.rows.length) { stop('<i class="fas fa-box-open"></i><div>لا توجد أجهزة مسجلة لموقعك في الملف. تواصل مع الإدارة.</div>', 'لا توجد بيانات'); return; }
   DATA.rows.forEach(r => { r._s = [r.asset, r.serial, r.model, r.type, r.inv, r.dept].join(' ').toLowerCase(); });
+  if (FACTS) evaluate();
   $('syncLabel').textContent = 'من ملف تصنيف الأجهزة، آخر رفع: ' + new Date(DATA.meta.updatedAt).toLocaleDateString('ar-EG', { dateStyle: 'medium' });
   setBadge('ok', 'fa-circle-check', fmtInt(DATA.rows.length) + ' جهاز');
   if (innerWidth < 720) $('fbox').open = false;
@@ -214,25 +236,26 @@ function setup() {
   FILTERS.forEach(f => { F[f.k] = ''; $('f-' + f.k).addEventListener('change', e => { F[f.k] = e.target.value; if (f.k === 'site') F.dept = ''; update(); }); });
   let t; $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(update, 250); });
   $('btnReset').addEventListener('click', e => { e.preventDefault(); FILTERS.forEach(f => { F[f.k] = ''; }); $('q').value = ''; update(); });
-  $('kpis').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; const { k, v } = b.dataset; F[k] = F[k] === v ? '' : v; update(); });
+  for (const box of ['kpis', 'evKpis']) $(box).addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; const { k, v } = b.dataset; F[k] = F[k] === v ? '' : v; update(); });
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
-    TAB = b.dataset.tab;
+    TAB = b.dataset.tab; PAGE_NO = 0;
     document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-    ['list', 'matrix', 'guide'].forEach(p => { $('p-' + p).hidden = p !== TAB; });
+    ['list', 'eval', 'matrix', 'guide'].forEach(p => { $('p-' + p).hidden = p !== TAB; });
     renderTab();
   }));
-  $('tList').addEventListener('click', toggleDetails);
-  for (const [id, s] of [['tList', 'list'], ['tMatrix', 'matrix'], ['tGrades', 'grades']]) $(id).addEventListener('click', e => {
+  $('tList').addEventListener('click', toggleDetails); $('tEval').addEventListener('click', toggleDetails);
+  for (const [id, s] of [['tList', 'list'], ['tEval', 'eval'], ['tMatrix', 'matrix'], ['tGrades', 'grades']]) $(id).addEventListener('click', e => {
     const th = e.target.closest('th[data-k]'); if (!th || !th.dataset.k) return;
     const st = SORT[s], k = th.dataset.k;
     if (st.key === k) st.dir *= -1; else { st.key = k; st.dir = th.classList.contains('n') ? -1 : 1; }
     PAGE_NO = 0; renderTab();
   });
   $('pager').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; PAGE_NO += +b.dataset.d; renderList(); $('tList').scrollTop = 0; });
+  $('evPager').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; PAGE_NO += +b.dataset.d; renderEvalList(); $('tEval').scrollTop = 0; });
   $('btnXlsx').addEventListener('click', exportXlsx);
   $('btnPrint').addEventListener('click', () => window.print());
-  window.addEventListener('beforeprint', () => { if (TAB === 'list') renderList(PRINT_MAX); });
-  window.addEventListener('afterprint', () => { if (TAB === 'list') renderList(); });
+  window.addEventListener('beforeprint', () => { if (TAB === 'list') renderList(PRINT_MAX); else if (TAB === 'eval') renderEvalList(PRINT_MAX); });
+  window.addEventListener('afterprint', () => { if (TAB === 'list') renderList(); else if (TAB === 'eval') renderEvalList(); });
   // دليل التصنيف: سطر بخلية واحدة = عنوان قسم، والسطر بعده رؤوس الأعمدة
   let html = '', head = false, open = false;
   DATA.guide.forEach((r, i) => {
@@ -345,7 +368,7 @@ function tableHtml(cols, rows, st, foot = '') {
 const nameCell = r => '<div class="wrap"><span class="strong">' + esc(r.ar) + '</span>' + (r.en ? '<span class="sub en">' + esc(r.en) + '</span>' : '') + '</div>';
 const ltr = v => '<span class="num">' + esc(v || '–') + '</span>';
 
-function renderTab() { if (TAB === 'list') renderList(); else if (TAB === 'matrix') renderMatrix(); else renderGrades(); }
+function renderTab() { if (TAB === 'list') renderList(); else if (TAB === 'eval') renderEval(); else if (TAB === 'matrix') renderMatrix(); else renderGrades(); }
 
 function renderList(max) {
   if (FAULTS) ROWS.forEach(r => { r.faults = faultsOf(r).length; });
@@ -362,7 +385,10 @@ function renderList(max) {
     ONLY ? null : { key: 'faults', label: 'الأعطال', num: true, hide: 'md', html: v => v == null ? '<span class="z">…</span>' : v ? '<b>' + v + '</b>' : '<span class="z">0</span>' },
     { key: 'more', label: '', fixed: true, html: (v, r) => '<button class="btn-more" data-id="' + r.key + '" aria-expanded="false" aria-label="تفاصيل الجهاز ' + esc(r.asset) + '"><span>التفاصيل </span><i class="fas fa-chevron-down"></i></button>' }
   ].filter(Boolean), show, SORT.list);
-  $('pager').innerHTML = pages < 2 ? '' : '<button class="btn" data-d="-1"' + (PAGE_NO ? '' : ' disabled') + '>السابق</button><span>صفحة ' + fmtInt(PAGE_NO + 1) + ' من ' + fmtInt(pages) + '</span><button class="btn" data-d="1"' + (PAGE_NO < pages - 1 ? '' : ' disabled') + '>التالي</button>';
+  $('pager').innerHTML = pagerHtml(pages);
+}
+function pagerHtml(pages) {
+  return pages < 2 ? '' : '<button class="btn" data-d="-1"' + (PAGE_NO ? '' : ' disabled') + '>السابق</button><span>صفحة ' + fmtInt(PAGE_NO + 1) + ' من ' + fmtInt(pages) + '</span><button class="btn" data-d="1"' + (PAGE_NO < pages - 1 ? '' : ' disabled') + '>التالي</button>';
 }
 
 function toggleDetails(e) {
@@ -373,13 +399,80 @@ function toggleDetails(e) {
   if (!open) { next.remove(); return; }
   const r = DATA.rows[+btn.dataset.id], t = DATA.catalog.find(x => x.full === r.type) || {};
   const f = (l, v) => '<div><span>' + l + '</span><b>' + (v || '–') + '</b></div>';
+  const inEval = TAB === 'eval';   // في تبويب التقييم سبب الدرجة يظهر أولاً
   const d = document.createElement('tr'); d.className = 'detail-row';
-  d.innerHTML = '<td colspan="' + tr.children.length + '"><div class="detail-grid">' +
+  d.innerHTML = '<td colspan="' + tr.children.length + '">' + (inEval ? evalHtml(r) + '<h4>بيانات الجهاز</h4>' : '') + '<div class="detail-grid">' +
     f('رقم الأصل', ltr(r.asset)) + f('السيريال', ltr(r.serial)) + f('الموديل', ltr(r.model)) + f('الموقع', esc(r.site)) + f('القسم', esc(r.dept)) + f('الفئة', esc(r.category)) +
     f('الاسم في الجرد', '<bdi>' + esc(r.inv) + '</bdi>') + f('التصنيف', clsTag(r.cls)) + f('تكرار الصيانة', esc(r.freq)) + f('A + B + C', '<bdi>' + [r.a, r.b, r.c].join(' + ') + ' = ' + r.sum + '</bdi>') +
     f('ليزر / أشعة / تقنية جديدة', r.ex ? 'نعم' : 'لا') + f('حالة المكان', esc(placeOf(r))) + f('الملاحظات', esc(r.note)) + '</div>' +
-    (t.why ? '<h4>سبب الدرجات</h4><div>' + esc(t.why) + '</div>' : '') + faultsHtml(r) + '</td>';
+    (t.why ? '<h4>سبب الدرجات</h4><div>' + esc(t.why) + '</div>' : '') + (inEval ? '' : evalHtml(r)) + faultsHtml(r) + '</td>';
   tr.after(d);
+}
+
+// ---- تقييم الأجهزة ----
+const evLevels = Object.keys(EVAL);
+function evaluate() {
+  const seen = new Map(); DATA.rows.forEach(r => { r._k = normCtrl(r.asset); const k = r.site + '|' + r._k; seen.set(k, (seen.get(k) || 0) + 1); });
+  DATA.rows.forEach(r => {
+    // رقم أصل فارغ أو مكرر في نفس الموقع لا يحدد جهازاً بعينه
+    const raw = r._k && seen.get(r.site + '|' + r._k) === 1 && FACTS.bySite.get(r.site)?.get(r._k);
+    r.fact = raw ? readFact(raw) : null;
+    r.ev = scoreDevice({ sum: r.sum, inWarranty: r.note === 'داخل الضمان' }, r.fact, FACTS.asOf);
+    r.score = r.ev.score; r.level = r.ev.level; r.age = r.ev.age;
+    const known = r.level !== 'none';
+    r.f12 = known ? r.fact.f12 : null; r.down = known ? r.fact.down : null; r.late = known && r.fact.ppmDue ? r.fact.ppmDue - r.fact.ppmOk : null;
+  });
+  FILTERS.push({ k: 'level', label: 'التقييم', all: 'الكل', get: r => EVAL[r.level].label, order: evLevels.map(k => EVAL[k].label) });
+  $('tabEval').style.display = '';
+  $('evHow').innerHTML = 'درجة من 100 لكل جهاز، وكل ما زادت كان أولى بالتدخل: ' + Object.keys(WEIGHTS).map(k => PARTS[k] + ' (' + WEIGHTS[k] + ')').join('، ') + '.<br>' +
+    'الدرجة الكاملة للعنصر عند ' + LIMITS.faults + ' أعطال أو أكثر، و' + LIMITS.down + ' يوم توقف، وعمر ' + LIMITS.age + ' سنوات. أيام التوقف من فتح أمر العمل حتى استلام القسم للجهاز. الصيانة الوقائية المتأخرة هي التي لم تُعتمد في شهر استحقاقها.<br>' +
+    'أقل من ' + BANDS.watch + ': جيد. من ' + BANDS.watch + ': يحتاج متابعة. من ' + BANDS.high + ': أولوية عالية. من ' + BANDS.replace + ': مرشح للإحلال، بشرط أن يكون خارج الضمان وعمره معروف ولا يقل عن ' + MIN_REPLACE_AGE + ' سنوات.<br>' +
+    'العنصر غير المسجل، مثل العمر، يوزَّع وزنه على باقي العناصر. الجهاز غير الموجود في I-Assets يظهر «بيانات غير كافية».<br>' +
+    '<b>التقييم مؤشر للأولوية من البيانات المسجلة، وقرار الإحلال يحتاج معاينة فنية.</b> آخر حساب: ' + esc(FACTS.asOf) + '.';
+}
+const evTag = l => '<span class="tag ' + EVAL[l].tag + '">' + EVAL[l].label + '</span>';
+const ageText = r => r.age == null ? 'غير معروف' : r.age < 1 ? 'أقل من سنة' : r.age.toFixed(1) + ' سنة';
+
+function renderEval() {
+  const n = ROWS.length, m = countBy(r => r.level);
+  $('evKpis').innerHTML = evLevels.map(l => { const L = EVAL[l], on = F.level === L.label;
+    return '<button type="button" class="kpi' + (on ? ' on' : '') + '" style="--k:' + L.color + '" data-k="level" data-v="' + L.label + '" aria-pressed="' + on + '" title="اضغط للفلترة"><span class="kpi-l">' + L.label + '</span><span class="kpi-v">' + fmtInt(m.get(l) || 0) + '</span><span class="kpi-s">' + fmtPct(pct(m.get(l) || 0, n)) + ' من الأجهزة</span></button>'; }).join('');
+  if (window.Chart) {
+    const act = ['replace', 'high', 'watch'], by = new Map(), ty = new Map();
+    ROWS.forEach(r => { if (!act.includes(r.level)) return; if (!by.has(r.site)) by.set(r.site, {}); const o = by.get(r.site); o[r.level] = (o[r.level] || 0) + 1; if (r.level !== 'watch') ty.set(r.ar, (ty.get(r.ar) || 0) + 1); });
+    const sites = [...by].sort((a, b) => ((b[1].replace || 0) + (b[1].high || 0)) - ((a[1].replace || 0) + (a[1].high || 0)));
+    const opt = st => ({ indexAxis: 'y', interaction: { mode: 'index', axis: 'y', intersect: false }, plugins: { legend: { display: st, position: 'bottom' } }, scales: { x: { stacked: st, reverse: true, beginAtZero: true, ticks: { precision: 0 } }, y: { stacked: st, position: 'right', grid: { display: false }, ticks: { autoSkip: false, font: { size: 11 } } } } });
+    draw('chEvSite', { type: 'bar', data: { labels: sites.map(s => shortSite(s[0])), datasets: act.map(l => ({ label: EVAL[l].label, data: sites.map(s => s[1][l] || 0), backgroundColor: EVAL[l].color })) }, options: opt(true) });
+    const top = [...ty].sort((a, b) => b[1] - a[1]).slice(0, 10);
+    draw('chEvType', { type: 'bar', data: { labels: top.map(x => x[0].length > 34 ? x[0].slice(0, 34) + '…' : x[0]), datasets: [{ label: 'أجهزة', data: top.map(x => x[1]), backgroundColor: EVAL.high.color }] }, options: opt(false) });
+  }
+  renderEvalList();
+}
+function renderEvalList(max) {
+  const all = sorted(ROWS, SORT.eval), pages = Math.max(1, Math.ceil(all.length / PAGE)), show = max ? all.slice(0, max) : all.slice(PAGE_NO * PAGE, (PAGE_NO + 1) * PAGE);
+  const z = v => v == null ? '<span class="z">–</span>' : v ? '<b>' + v + '</b>' : '<span class="z">0</span>';
+  $('evSub').textContent = fmtInt(all.length) + ' جهاز، آخر حساب ' + FACTS.asOf + (max && all.length > max ? '، المطبوع أول ' + max + ' فقط. التصدير إلى Excel يشمل الكل' : '');
+  $('tEval').innerHTML = tableHtml([
+    { key: 'score', label: 'الدرجة', num: true, html: (v, r) => v == null ? '<span class="z">–</span>' : '<span class="score" style="background:' + EVAL[r.level].color + '">' + v + '</span>' },
+    { key: 'type', label: 'الجهاز', html: (v, r) => '<div class="wrap"><span class="strong">' + esc(r.ar) + '</span><span class="sub">' + ltr(r.asset) + '</span></div>' },
+    { key: 'site', label: 'الموقع والقسم', hide: 'md', html: (v, r) => '<div class="wrap">' + esc(shortSite(v)) + '<span class="sub">' + esc(r.dept) + '</span></div>' },
+    { key: 'level', label: 'التقييم', fixed: true, html: evTag },
+    { key: 'f12', label: 'أعطال 12 شهر', num: true, hide: 'md', html: z }, { key: 'down', label: 'أيام التوقف', num: true, hide: 'md', html: z },
+    { key: 'sum', label: 'المخاطر', num: true, hide: 'lo' }, { key: 'age', label: 'العمر', num: true, hide: 'lo', html: (v, r) => v == null ? '<span class="z">غير معروف</span>' : ageText(r) },
+    { key: 'late', label: 'وقائية متأخرة', num: true, hide: 'lo', html: (v, r) => v == null ? '<span class="z">–</span>' : '<bdi>' + v + ' من ' + r.fact.ppmDue + '</bdi>' },
+    { key: 'more', label: '', fixed: true, html: (v, r) => '<button class="btn-more" data-id="' + r.key + '" aria-expanded="false" aria-label="سبب تقييم الجهاز ' + esc(r.asset) + '"><span>السبب </span><i class="fas fa-chevron-down"></i></button>' }
+  ], show, SORT.eval);
+  $('evPager').innerHTML = pagerHtml(pages);
+}
+function evalHtml(r) {
+  if (!FACTS) return '';
+  const e = r.ev, x = r.fact;
+  if (r.level === 'none') return '<h4>التقييم: ' + EVAL.none.label + '</h4><div class="c-muted">الجهاز غير موجود في I-Assets بنفس رقم الأصل، أو رقم الأصل فارغ أو مكرر، فلا يمكن تقييمه.</div>';
+  const info = { faults: x.f12 + ' عطل، والسنة التي قبلها ' + x.fPrev, down: x.down + ' يوم' + (x.open ? '، وعليه أمر مفتوح الآن' : ''), risk: String(r.sum ?? '–'),
+    age: r.age == null ? 'غير مسجل' : ageText(r) + '، تركيب ' + x.date + (x.bulk ? ' (تاريخ مشترك مع أجهزة كثيرة، راجعه)' : ''), ppm: x.ppmDue ? x.ppmOk + ' من ' + x.ppmDue + ' في موعدها' : 'لا توجد أوامر مستحقة' };
+  return '<h4>التقييم: ' + e.score + ' من 100 ' + evTag(r.level) + '</h4>' + (e.held ? '<div class="c-muted" style="margin-bottom:6px">درجته تصل للإحلال، لكنه لم يُرشح: ' + e.held + '.</div>' : '') +
+    '<div class="parts">' + e.parts.map(p => '<div class="part"><div>' + PARTS[p.k] + '<span class="sub">' + esc(info[p.k]) + '</span></div><div class="bar"><i style="width:' + (p.pts == null ? 0 : p.pts / p.max * 100) + '%"></i></div><div class="num">' + (p.pts == null ? 'غير محسوب' : p.pts.toFixed(0) + ' / ' + p.max.toFixed(0)) + '</div></div>').join('') + '</div>' +
+    '<div class="c-muted" style="margin-top:8px">الضمان: ' + (e.warranty ? 'داخل الضمان' : 'خارج الضمان أو غير مسجل') + '، إجمالي الأعطال منذ ديسمبر 2022: ' + x.fAll + (x.last ? '، آخر عطل ' + x.last : '') + '.</div>';
 }
 
 // ---- أعطال الجهاز من أوامر الصيانة التصحيحية ----
@@ -444,6 +537,9 @@ async function exportXlsx() {
     const add = (name, l) => { const ws = XLSX.utils.json_to_sheet(l.length ? l : [{}]); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, name); };
     add('الأجهزة', sorted(ROWS, SORT.list).map(r => ({ 'رقم الأصل': r.asset, 'اسم الجهاز بالعربية': r.ar, 'اسم الجهاز بالإنجليزية': r.en, 'الفئة': r.category, 'الموقع': r.site, 'القسم': r.dept, 'الموديل': r.model, 'الرقم التسلسلي': r.serial,
       'A': r.a, 'B': r.b, 'C': r.c, 'مجموع المخاطر': r.sum, 'ليزر / أشعة / تقنية جديدة': r.ex ? 'نعم' : 'لا', 'التصنيف': r.cls, 'تكرار الصيانة': r.freq, 'ملاحظات': r.note, 'حالة المكان': placeOf(r), 'الاسم في الجرد': r.inv, ...(FAULTS ? { 'عدد الأعطال': faultsOf(r).length } : {}) })));
+    if (FACTS) add('التقييم', sorted(ROWS, SORT.eval).map(r => { const k = r.level !== 'none', x = r.fact; return { 'رقم الأصل': r.asset, 'الجهاز': r.type, 'الموقع': r.site, 'القسم': r.dept, 'الموديل': r.model, 'الرقم التسلسلي': r.serial, 'الدرجة من 100': r.score, 'التقييم': EVAL[r.level].label,
+      'أعطال آخر 12 شهر': r.f12, 'أعطال السنة قبلها': k ? x.fPrev : null, 'إجمالي الأعطال': k ? x.fAll : null, 'أيام التوقف': r.down, 'مجموع المخاطر': r.sum, 'تاريخ التركيب': k ? x.date : '', 'العمر بالسنوات': r.age == null ? null : Math.round(r.age * 10) / 10,
+      'وقائية مستحقة': k ? x.ppmDue : null, 'وقائية متأخرة': r.late, 'الضمان': r.ev.warranty ? 'داخل الضمان' : '', 'ملاحظة': r.ev.held || (k && x.bulk ? 'تاريخ التركيب مشترك مع أجهزة كثيرة' : '') }; }));
     add('الأصناف والمواقع', sorted(rows, SORT.matrix).map(r => ({ 'الصنف': r.type, 'الفئة': r.category, ...Object.fromEntries(sites.map(s => [shortSite(s), r[s]])), 'الإجمالي': r.total, 'منها في المستودعات': r.store })));
     add('درجات الأصناف', sorted(gradeRows(), SORT.grades).map(t => ({ 'الصنف': t.full, 'الفئة': t.category, 'A': t.a, 'B': t.b, 'C': t.c, 'مجموع المخاطر': t.sum, 'التصنيف': t.cls, 'تكرار الصيانة': t.freq, 'عدد الأجهزة': t.n, 'مصدر الدرجات': t.src, 'سبب الدرجات': t.why })));
     XLSX.writeFile(wb, 'devices_' + new Date().toISOString().slice(0, 10) + '.xlsx');
