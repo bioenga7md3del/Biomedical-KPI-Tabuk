@@ -177,6 +177,7 @@ import { requireRole, logout, siteScope, showScopeBar, ALL_ROLES } from "./fireb
 import { loadDevices, loadFacts } from "./devices-data.js";
 import { scoreDevice, readFact, EVAL, PARTS, WEIGHTS, LIMITS, BANDS, MIN_REPLACE_AGE } from "./device-score.js";
 import { loadMaintenanceRows } from "./data-loader.js";
+import { exportReport } from "./xlsx-report.js";
 import { normCtrl } from "./services.js";
 import { normCm, STAGE_LABEL, fmtInt, fmtPct, pct, esc, shortSite, chartDefaults, COLORS } from "./kpi.js";
 
@@ -570,23 +571,45 @@ function renderGrades() {
   ], sorted(gradeRows(), SORT.grades), SORT.grades);
 }
 
+const XL_CLS = { 'عالي الخطورة (HR)': 'red', 'برنامج AEM': 'blue', 'معفى من AEM (AEM-E)': 'purple', 'صيانة تصحيحية فقط': 'grey' };
+const XL_EV = { replace: 'red', high: 'amber', watch: 'blue', good: 'green', none: 'grey' };
 async function exportXlsx() {
-  const b = $('btnXlsx'); b.disabled = true;
+  const b = $('btnXlsx'), label = b.innerHTML; b.disabled = true; b.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جاري تجهيز الملف...';
+  await new Promise(r => setTimeout(r, 50));
   try {
-    if (!window.XLSX) await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
-    const wb = XLSX.utils.book_new(), { sites, rows } = matrix();
-    const add = (name, l) => { const ws = XLSX.utils.json_to_sheet(l.length ? l : [{}]); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, name); };
-    add('الأجهزة', sorted(ROWS, SORT.list).map(r => ({ 'رقم الأصل': r.asset, 'اسم الجهاز بالعربية': r.ar, 'اسم الجهاز بالإنجليزية': r.en, 'الفئة': r.category, 'الموقع': r.site, 'القسم': r.dept, 'الموديل': r.model, 'الرقم التسلسلي': r.serial,
-      'A': r.a, 'B': r.b, 'C': r.c, 'مجموع المخاطر': r.sum, 'ليزر / أشعة / تقنية جديدة': r.ex ? 'نعم' : 'لا', 'التصنيف': r.cls, 'تكرار الصيانة': r.freq, 'ملاحظات': r.note, 'حالة المكان': placeOf(r), 'الاسم في الجرد': r.inv, ...(FAULTS ? { 'عدد الأعطال': faultsOf(r).length } : {}) })));
-    if (FACTS) add('التقييم', sorted(ROWS, SORT.eval).map(r => { const k = r.level !== 'none', x = r.fact; return { 'رقم الأصل': r.asset, 'الجهاز': r.type, 'الموقع': r.site, 'القسم': r.dept, 'الموديل': r.model, 'الرقم التسلسلي': r.serial, 'الدرجة من 100': r.score, 'التقييم': EVAL[r.level].label,
-      'أعطال آخر 12 شهر': r.f12, 'أعطال السنة قبلها': k ? x.fPrev : null, 'إجمالي الأعطال': k ? x.fAll : null, 'أيام التوقف': r.down, 'مجموع المخاطر': r.sum, 'تاريخ التركيب': k ? x.date : '', 'العمر بالسنوات': r.age == null ? null : Math.round(r.age * 10) / 10,
-      'وقائية مستحقة': k ? x.ppmDue : null, 'وقائية متأخرة': r.late, 'الضمان': r.ev.warranty ? 'داخل الضمان' : '', 'ملاحظة': r.ev.held || (k && x.bulk ? 'تاريخ التركيب مشترك مع أجهزة كثيرة' : '') }; }));
-    add('الأصناف والمواقع', sorted(rows, SORT.matrix).map(r => ({ 'الصنف': r.type, 'الفئة': r.category, ...Object.fromEntries(sites.map(s => [shortSite(s), r[s]])), 'الإجمالي': r.total, 'منها في المستودعات': r.store })));
-    add('درجات الأصناف', sorted(gradeRows(), SORT.grades).map(t => ({ 'الصنف': t.full, 'الفئة': t.category, 'A': t.a, 'B': t.b, 'C': t.c, 'مجموع المخاطر': t.sum, 'التصنيف': t.cls, 'تكرار الصيانة': t.freq, 'عدد الأجهزة': t.n, 'مصدر الدرجات': t.src, 'سبب الدرجات': t.why })));
-    add('معلومات التقرير', [['عدد الأجهزة', ROWS.length], ['تاريخ التصدير', new Date().toLocaleDateString('en-GB')], ...(activeFilters().length ? activeFilters() : [['الفلاتر', 'بدون فلاتر']])].map(([a, b]) => ({ 'البند': a, 'القيمة': b })));
-    XLSX.writeFile(wb, 'devices_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+    const { sites, rows } = matrix(), n = ROWS.length, sumOf = (l, k) => l.reduce((a, r) => a + (r[k] || 0), 0), known = r => r.level !== 'none';
+    const id = [{ label: 'رقم الأصل', w: 24, ltr: true, bold: true, get: r => r.asset }, { label: 'اسم الجهاز', w: 32, get: r => r.ar }];
+    const place = [{ label: 'الموقع', w: 25, get: r => shortSite(r.site) }, { label: 'القسم', w: 24, get: r => r.dept }];
+    const model = [{ label: 'الموديل', w: 28, ltr: true, get: r => r.model }, { label: 'الرقم التسلسلي', w: 20, ltr: true, get: r => r.serial }];
+    const cls = { label: 'التصنيف', w: 22, get: r => r.cls, tone: v => XL_CLS[v] || 'grey' }, int = (label, get, w = 10, tone) => ({ label, w, num: true, get, tone });
+    const share = (label, m, keys, tone) => ({ title: label, cols: [{ label: 'البند', w: 0, get: r => r[0], tone: (v, r) => tone(r[2]) }, int('عدد الأجهزة', r => r[1]), { label: 'النسبة', num: true, pc: true, get: r => n ? r[1] / n : 0 }],
+      rows: keys.map(([k, t]) => [t, m.get(k) || 0, k]), total: ['الإجمالي', n, n ? 1 : 0] });
+    const bySite = sites.map(st => { const l = ROWS.filter(r => r.site === st), c = f => l.filter(f).length; return { st, n: l.length, ...Object.fromEntries(clsOrder.map((k, q) => ['c' + q, c(r => r.cls === k)])), w: c(r => r.place === 'مستودع'), ...(FACTS ? Object.fromEntries(evLevels.map(k => ['e_' + k, c(r => r.level === k)])) : {}) }; });
+    const siteCols = [{ label: 'الموقع', get: r => shortSite(r.st), bold: true }, int('الأجهزة', r => r.n), ...clsOrder.map((k, q) => int(k, r => r['c' + q])), int('في المستودع', r => r.w), ...(FACTS ? evLevels.map(k => int(EVAL[k].label, r => r['e_' + k])) : [])];
+    const siteKeys = ['n', ...clsOrder.map((k, q) => 'c' + q), 'w', ...(FACTS ? evLevels.map(k => 'e_' + k) : [])];
+    const sheets = [{ name: 'الملخص', title: 'ملخص الأجهزة الطبية - تجمع تبوك الصحي', widths: [32, ...siteKeys.map(() => 13)], blocks: [
+      share('حسب التصنيف', countBy(r => r.cls), clsOrder.map(k => [k, k]), k => XL_CLS[k]),
+      ...(FACTS ? [share('حسب التقييم', countBy(r => r.level), evLevels.map(k => [k, EVAL[k].label]), k => XL_EV[k])] : []),
+      { title: 'حسب الموقع', cols: siteCols, rows: bySite, total: ['الإجمالي', ...siteKeys.map(k => sumOf(bySite, k))] }] }];
+    sheets.push({ name: 'الأجهزة', title: 'قائمة الأجهزة الطبية', color: 'FF2563EB', freeze: 2, rows: sorted(ROWS, SORT.list), printCols: FAULTS ? 12 : 11, cols: [...id, ...place, ...model, cls,
+      int('مجموع المخاطر', r => r.sum), { label: 'تكرار الصيانة', w: 20, get: r => r.freq },
+      { label: 'حالة المكان', w: 14, tone: v => v === 'مستودع' ? 'amber' : '', get: placeOf }, { label: 'الملاحظات', w: 18, get: r => r.note }, ...(FAULTS ? [int('أعطال السنة الحالية', r => faultsOf(r).length)] : []), { label: 'الفئة', w: 29, get: r => r.category }, int('A', r => r.a, 6), int('B', r => r.b, 6), int('C', r => r.c, 6), { label: 'ليزر / أشعة / تقنية جديدة', w: 14, tone: v => v === 'نعم' ? 'purple' : '', get: r => r.ex ? 'نعم' : 'لا' },
+      { label: 'الاسم بالإنجليزية', w: 32, ltr: true, get: r => r.en }, { label: 'الاسم في الجرد', w: 34, ltr: true, get: r => r.inv }] });
+    if (FACTS) sheets.push({ name: 'التقييم', title: 'تقييم الأجهزة حسب الأولوية (آخر حساب ' + FACTS.asOf + ')', color: 'FFD97706', freeze: 2, printCols: 15, rows: sorted(ROWS, SORT.eval), cols: [...id, int('الدرجة من 100', r => r.score, 10, (v, r) => XL_EV[r.level]), { label: 'التقييم', w: 18, get: r => EVAL[r.level].label, tone: (v, r) => XL_EV[r.level] }, ...place, ...model,
+      int('أعطال آخر 12 شهر', r => r.f12), { label: 'أيام التوقف', w: 10, num: true, dec: true, get: r => r.down }, int('مجموع المخاطر', r => r.sum),
+      { label: 'العمر بالسنوات', w: 10, num: true, dec: true, get: r => r.age == null ? null : Math.round(r.age * 10) / 10 },
+      int('وقائية متأخرة', r => r.late, 10, v => v ? 'amber' : ''), { label: 'الضمان', w: 14, get: r => r.ev.warranty ? 'داخل الضمان' : '', tone: v => v ? 'green' : '' },
+      { label: 'ملاحظة', w: 40, get: r => r.ev.held || (known(r) && r.fact.bulk ? 'تاريخ التركيب مشترك مع أجهزة كثيرة' : '') },
+      { label: 'تاريخ التركيب', w: 13, date: true, get: r => known(r) ? r.fact.date : '' }, int('أعطال السنة قبلها', r => known(r) ? r.fact.fPrev : null), int('إجمالي الأعطال', r => known(r) ? r.fact.fAll : null), int('وقائية مستحقة', r => known(r) ? r.fact.ppmDue : null)] });
+    const mx = sorted(rows, SORT.matrix), gr = sorted(gradeRows(), SORT.grades), kind = [{ label: 'الصنف', w: 34, bold: true, get: r => r.ar }, { label: 'الاسم بالإنجليزية', w: 30, ltr: true, get: r => r.en }, { label: 'الفئة', w: 28, get: r => r.category }];
+    sheets.push({ name: 'الأصناف والمواقع', title: 'عدد الأجهزة لكل صنف في كل موقع', color: 'FF15803D', freeze: 1, rows: mx, cols: [...kind, { ...int('الإجمالي', r => r.total, 11), bold: true }, ...sites.map(x => int(shortSite(x), r => r[x] || null, 12)), int('منها في المستودعات', r => r.store || null, 12)],
+      total: ['الإجمالي', null, null, n, ...sites.map(x => sumOf(mx, x)), sumOf(mx, 'store')] });
+    sheets.push({ name: 'درجات الأصناف', title: 'درجات الأصناف وسببها', color: 'FF6D28D9', freeze: 1, rows: gr, cols: [...kind, int('A', r => r.a, 6), int('B', r => r.b, 6), int('C', r => r.c, 6), int('المجموع', r => r.sum), cls, { label: 'تكرار الصيانة', w: 20, get: r => r.freq }, int('عدد الأجهزة', r => r.n),
+      { label: 'مصدر الدرجات', w: 32, wrap: true, get: r => r.src }, { label: 'سبب الدرجات', w: 60, wrap: true, get: r => r.why }] });
+    await exportReport({ file: 'تقرير_الأجهزة_' + new Date().toLocaleDateString('en-CA') + '.xlsx', sheets,
+      info: ['عدد الأجهزة: ' + fmtInt(n) + '   |   تاريخ التصدير: ' + new Date().toLocaleDateString('en-GB'), 'الفلاتر: ' + (activeFilters().map(f => f.join(': ')).join('، ') || 'بدون فلاتر')] });
   } catch (e) { console.error(e); alert('تعذر التصدير. تحقق من الاتصال وحاول مرة أخرى.'); }
-  b.disabled = false;
+  b.disabled = false; b.innerHTML = label;
 }
 
 init();
