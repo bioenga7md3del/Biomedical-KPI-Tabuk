@@ -10,7 +10,10 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 <link href="theme.css" rel="stylesheet">
 <style>
-.fbox { margin-bottom: 16px; }
+.fbox { margin-bottom: 10px; }
+.outbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.outbar > div { flex: 1 1 260px; font-size: .88rem; font-weight: 600; color: var(--muted); } .outbar b { color: var(--ink); font-weight: 800; }
+#printHead { display: none; }
 .fbox > summary { list-style: none; cursor: pointer; padding: 13px 18px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
 .fbox > summary::-webkit-details-marker { display: none; }
 .fbox > summary > i:first-child { color: var(--brand); }
@@ -67,7 +70,18 @@ button.kpi.on { border-color: var(--k); box-shadow: 0 0 0 2px var(--k); }
   .btn-more { padding: 5px 8px; } .btn-more span { display: none; }
 }
 @media (max-width: 720px) { .fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 12px; } .tabs button { flex: 1; padding: 9px 8px; font-size: .82rem; } }
-@media print { .btn-more, .detail-row, .tabs, .fbox, .pager { display: none !important; } .lo, .md { display: table-cell; } .tbl { font-size: .7rem; } .tbl th, .tbl td { padding: 4px 6px; white-space: normal; } }
+@media print {
+  .btn-more, .detail-row, .tabs, .fbox, .pager, .page-head, .section, #kpis, #kpis ~ .grid, #evKpis, .how, #p-eval > .g-2, .footer { display: none !important; }
+  #printHead { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid var(--brand); padding-bottom: 8px; margin-bottom: 8px; }
+  #printHead img { height: 44px; } #printHead h1 { font-size: 1.15rem; margin: 0 0 3px; } #printHead p { margin: 0; font-size: .78rem; line-height: 1.6; } #printHead > div { flex: 1; }
+  #printHead time { font-size: .76rem; white-space: nowrap; text-align: left; line-height: 1.6; }
+  .card { break-inside: auto; border: 0; } .card-h { display: none; } .guide { padding: 0; }
+  .lo, .md { display: table-cell; }
+  @page { size: A4 landscape; margin: 9mm 9mm 12mm; @bottom-center { content: counter(page) " / " counter(pages); font: 9px Tajawal, sans-serif; color: #64748b; } }
+  .tbl { font-size: .64rem; line-height: 1.25; } .tbl th, .tbl td { padding: 2px 6px; white-space: normal; } .tbl .wrap { line-height: 1.25; } .tbl .sub { margin: 0; line-height: 1.25; font-size: .6rem; } .tbl .sub.en { text-align: right; } .tbl .tag { padding: 0 6px; font-size: .6rem; } .score { padding: 1px 6px; } .tbl tr { break-inside: avoid; } .tbl .wrap { min-width: 0 !important; }
+  #tList th:last-child, #tList td:last-child, #tEval th:last-child, #tEval td:last-child { display: none; }
+  #tMatrix th { min-width: 0; } #tMatrix .tot td { position: static; }
+}
 </style>
 </head>
 <body>
@@ -103,8 +117,6 @@ button.kpi.on { border-color: var(--k); box-shadow: 0 0 0 2px var(--k); }
     </div>
     <div class="head-actions no-print">
       <a class="btn" id="btnUp" href="admin_devices.html" style="display:none"><i class="fas fa-cloud-arrow-up"></i> رفع ملف جديد</a>
-      <button class="btn" id="btnXlsx"><i class="fas fa-file-excel" style="color:var(--good)"></i> تصدير Excel</button>
-      <button class="btn" id="btnPrint"><i class="fas fa-print"></i> طباعة</button>
     </div>
   </div>
 
@@ -115,6 +127,12 @@ button.kpi.on { border-color: var(--k); box-shadow: 0 0 0 2px var(--k); }
       <summary><i class="fas fa-filter"></i> الفلاتر <span class="fcount" id="fCount" style="display:none"></span> <button class="btn" id="btnReset" style="display:none; padding:4px 10px">مسح الفلاتر</button><i class="fas fa-chevron-down"></i></summary>
       <div class="fgrid" id="fgrid"></div>
     </details>
+    <div class="outbar no-print">
+      <div><b id="outN"></b> <span id="outF"></span></div>
+      <button class="btn" id="btnPrint"><i class="fas fa-print"></i> طباعة النتيجة</button>
+      <button class="btn" id="btnXlsx"><i class="fas fa-file-excel" style="color:var(--good)"></i> تصدير النتيجة Excel</button>
+    </div>
+    <div id="printHead"></div>
 
     <div class="grid g-4" id="kpis"></div>
 
@@ -174,7 +192,7 @@ const SCOPE = siteScope(PROFILE);   // المدير والمُشاهد يرون 
 showScopeBar(PROFILE);
 const $ = id => document.getElementById(id);
 const COLL = new Intl.Collator('ar', { numeric: true });
-const PAGE = 100, PRINT_MAX = 500;
+const PAGE = 100, PRINT_MAX = 3000;
 let DATA = null, ROWS = [], TAB = 'list', PAGE_NO = 0, FAULTS = null, FACTS = null;
 const F = {}, charts = {};
 const SORT = { list: { key: 'site', dir: 1 }, eval: { key: 'score', dir: -1 }, matrix: { key: 'total', dir: -1 }, grades: { key: 'n', dir: -1 } };
@@ -253,8 +271,8 @@ function setup() {
   $('pager').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; PAGE_NO += +b.dataset.d; renderList(); $('tList').scrollTop = 0; });
   $('evPager').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; PAGE_NO += +b.dataset.d; renderEvalList(); $('tEval').scrollTop = 0; });
   $('btnXlsx').addEventListener('click', exportXlsx);
-  $('btnPrint').addEventListener('click', () => window.print());
-  window.addEventListener('beforeprint', () => { if (TAB === 'list') renderList(PRINT_MAX); else if (TAB === 'eval') renderEvalList(PRINT_MAX); });
+  $('btnPrint').addEventListener('click', printResult);
+  window.addEventListener('beforeprint', () => { printHead(); if (TAB === 'list') renderList(PRINT_MAX); else if (TAB === 'eval') renderEvalList(PRINT_MAX); });
   window.addEventListener('afterprint', () => { if (TAB === 'list') renderList(); else if (TAB === 'eval') renderEvalList(); });
   // دليل التصنيف: سطر بخلية واحدة = عنوان قسم، والسطر بعده رؤوس الأعمدة
   let html = '', head = false, open = false;
@@ -299,7 +317,30 @@ function update() {
   $('fCount').style.display = $('btnReset').style.display = active ? '' : 'none';
   $('fCount').textContent = active;
   $('scopeLabel').textContent = active ? fmtInt(ROWS.length) + ' جهاز من ' + fmtInt(DATA.rows.length) + ' حسب الفلاتر' : 'سجل الأجهزة وتصنيفها حسب المخاطر';
+  $('outN').textContent = 'النتيجة: ' + fmtInt(ROWS.length) + ' جهاز';
+  $('outF').textContent = activeFilters().map(f => f.join(': ')).join('، ') || 'بدون فلاتر';
+  $('btnPrint').disabled = $('btnXlsx').disabled = !ROWS.length;
   renderKpis(); renderCharts(); renderTab();
+}
+
+// ---- طباعة وتصدير نتيجة الفلاتر ----
+function activeFilters() {
+  const l = FILTERS.filter(f => F[f.k] !== '').map(f => [f.label, F[f.k]]), q = $('q').value.trim();
+  if (q) l.push(['بحث', q]);
+  // المدير له موقع واحد مثبت: يظهر في التقرير دائماً
+  if (!F.site && $('f-site').disabled) l.unshift(['الموقع', $('f-site').selectedOptions[0].textContent]);
+  return l;
+}
+function printResult() {
+  const long = (TAB === 'list' || TAB === 'eval') && ROWS.length > PRINT_MAX;
+  if (long && !confirm('النتيجة ' + fmtInt(ROWS.length) + ' جهاز، والطباعة ستشمل أول ' + fmtInt(PRINT_MAX) + ' جهاز فقط حسب الترتيب الحالي.\n\nللحصول على الكل اختر فلتر أضيق أو استخدم التصدير إلى Excel.\n\nهل تريد المتابعة؟')) return;
+  window.print();
+}
+function printHead() {
+  const title = { list: 'قائمة الأجهزة الطبية', eval: 'تقييم الأجهزة الطبية', matrix: 'أعداد الأجهزة حسب الصنف والموقع', guide: 'درجات أصناف الأجهزة' }[TAB];
+  const cut = (TAB === 'list' || TAB === 'eval') && ROWS.length > PRINT_MAX;
+  $('printHead').innerHTML = '<img src="TabukCluster.jpeg" alt=""><div><h1>' + title + '</h1><p><b>العدد:</b> ' + fmtInt(ROWS.length) + ' جهاز' + (cut ? '، المطبوع أول ' + fmtInt(PRINT_MAX) + ' فقط' : '') +
+    '<br><b>الفلاتر:</b> ' + (activeFilters().map(f => esc(f[0]) + ': <bdi>' + esc(f[1]) + '</bdi>').join('، ') || 'بدون فلاتر') + '</p></div><time>تاريخ الطباعة: ' + new Date().toLocaleDateString('en-GB') + (TAB === 'eval' ? '<br>آخر حساب للتقييم: ' + esc(FACTS.asOf) : '') + '</time>';
 }
 
 const countBy = fn => { const m = new Map(); ROWS.forEach(r => { const k = fn(r); m.set(k, (m.get(k) || 0) + 1); }); return m; };
@@ -542,6 +583,7 @@ async function exportXlsx() {
       'وقائية مستحقة': k ? x.ppmDue : null, 'وقائية متأخرة': r.late, 'الضمان': r.ev.warranty ? 'داخل الضمان' : '', 'ملاحظة': r.ev.held || (k && x.bulk ? 'تاريخ التركيب مشترك مع أجهزة كثيرة' : '') }; }));
     add('الأصناف والمواقع', sorted(rows, SORT.matrix).map(r => ({ 'الصنف': r.type, 'الفئة': r.category, ...Object.fromEntries(sites.map(s => [shortSite(s), r[s]])), 'الإجمالي': r.total, 'منها في المستودعات': r.store })));
     add('درجات الأصناف', sorted(gradeRows(), SORT.grades).map(t => ({ 'الصنف': t.full, 'الفئة': t.category, 'A': t.a, 'B': t.b, 'C': t.c, 'مجموع المخاطر': t.sum, 'التصنيف': t.cls, 'تكرار الصيانة': t.freq, 'عدد الأجهزة': t.n, 'مصدر الدرجات': t.src, 'سبب الدرجات': t.why })));
+    add('معلومات التقرير', [['عدد الأجهزة', ROWS.length], ['تاريخ التصدير', new Date().toLocaleDateString('en-GB')], ...(activeFilters().length ? activeFilters() : [['الفلاتر', 'بدون فلاتر']])].map(([a, b]) => ({ 'البند': a, 'القيمة': b })));
     XLSX.writeFile(wb, 'devices_' + new Date().toISOString().slice(0, 10) + '.xlsx');
   } catch (e) { console.error(e); alert('تعذر التصدير. تحقق من الاتصال وحاول مرة أخرى.'); }
   b.disabled = false;
